@@ -88,12 +88,15 @@ uv run hd doctor
 - [`skills/dwg-recognition`](skills/dwg-recognition/SKILL.md) — 非标 CAD 五大高频陷阱消歧、尺寸链对账与 1:1 底图/家具提取指南
 - [`skills/image-pdf-ingestion`](skills/image-pdf-ingestion/SKILL.md) — 手机拍照、彩图、PDF 与手绘量房草图的极薄预处理与直落 `BaseShell` 指南
 - [`skills/mep-rules`](skills/mep-rules/SKILL.md) — 国标水电回路划分、开关防装门后铁律、房间标配点位与 `VariantState.mep` 落盘指南
+- [`skills/hvac-climate-design`](skills/hvac-climate-design/SKILL.md)（附 [`air_conditioning_and_fresh_air.md`](skills/hvac-climate-design/references/air_conditioning_and_fresh_air.md) 与 [`underfloor_and_radiant_climate.md`](skills/hvac-climate-design/references/underfloor_and_radiant_climate.md)） — **五大暖通微气候系统（分体空调 / 中央空调 VRV / 章鱼 PE 与枝状 PVC 新风 / JGJ 142 湿干式地暖 / 三恒五恒毛细管辐射与 `12℃` 露点除湿）施工标准、穿梁中性轴红线与过梁器换算，以及「2D 排管 → 3D 裸顶梁管复合 → 吊顶包覆设计」前置工作流规范**
+- [`skills/lighting-design`](skills/lighting-design/SKILL.md)（附 [`optical_standards_and_craft.md`](skills/lighting-design/references/optical_standards_and_craft.md)） — 住宅 `GB/T 50034-2024` 照明配光、无主灯五维协同、`24V` 变压器检修与强弱电交叉锡箔屏蔽施工规范
 - [`skills/cad-visual-qa`](skills/cad-visual-qa/SKILL.md) — 半透明叠图、`unmodeled_diff.png` 荧光抓漏与局部超清符号质检规范
 - [`skills/interior-rules`](skills/interior-rules/SKILL.md) — 室内人体工学、`on_top_of`/窗龛摆放原语、定制柜齐边吊分舱与三维竖向校验规范
 - [`skills/furniture-3d-assets`](skills/furniture-3d-assets/SKILL.md) — 共享双格式白名单库 `assets_library/`（41 件 `.blend/.glb`）零拷贝回退、布料/绿植高模生成（`scripts/build_soft_assets.py`）、毛发/黑块自动净化与四向朝向核验规范
 - [`skills/elevation-and-3d-staging`](skills/elevation-and-3d-staging/SKILL.md) — 原图 `elevation_hints` 提取、3D 前置双立面确认门禁、风格色板与多房间渲染套件编排规范
 - [`skills/clay-first-pbr-staging`](skills/clay-first-pbr-staging/SKILL.md)（附深度工艺参数手册 [`photoreal_3d_craft.md`](skills/clay-first-pbr-staging/photoreal_3d_craft.md)） — **室内 3D 建模总纲：参数化硬装×高模软装分工、白模先行四阶工作流，以及硬装 `1.5~2.5mm` 倒角/`2mm` 柜门暗缝、4K 微观 PBR（手工釉面砖/`Sheen`/`Coat`）、`AgX` + 三级 `.ies` 光域网扇形洗墙与物理透光纱帘工程规范**
 - [`skills/presentation-shot-camera`](skills/presentation-shot-camera/SKILL.md) — **设计师客户汇报级 3D 分镜与机位摄影规范：大场景严格水平正视角（`0°/90°/180°/270°` + 退墙精确 `clip_start`）+ 小局部 45° 长焦浅景深（`f/3.0~3.5`）微距特写与 6 项审片红线**
+- [`skills/cabinet-storage-planning`](skills/cabinet-storage-planning/SKILL.md)（附 [`item_dimensions_and_ergonomics.md`](skills/cabinet-storage-planning/references/item_dimensions_and_ergonomics.md) 与 [`cabinet_templates_and_regions.md`](skills/cabinet-storage-planning/references/cabinet_templates_and_regions.md)） — **拆板前场景自适应收纳空间规划规范：外立面门扇严格等分、房间进门动线定仓位、四大气候区防尘/防霉差异、人群生命周期（儿童成长排孔/适老护腰）与全屋 7 大核心柜型黄金模板**
 - [`skills/millwork-studio`](skills/millwork-studio/SKILL.md) — **独立单柜 LOD 350 木作深化工作台与人工可复核交付边界规范**
 - [`skills/custom-millwork-design`](skills/custom-millwork-design/SKILL.md) — **基于区间约束（Range-Based）与六类板件显式拓扑的全屋定制正向深化与精确板件块数核算规范**
 - [`skills/project-quotation`](skills/project-quotation/SKILL.md) — **标段开关解耦、工程损耗折算与上海三档全案硬装·主材·定制报价核验规范**

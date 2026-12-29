@@ -15,10 +15,10 @@ description: 全平层及复式家装设计标准作业流、Skills 与 `hd sche
 | :--- | :--- | :--- |
 | **0. 环境自检与契约总览** | 本文件（薄路由总纲） | `hd doctor`、`hd schema`（20 行查看 8 大契约目录） |
 | **1. 底图解析对账** | DWG 读 [dwg-recognition](../dwg-recognition/SKILL.md) + [cad-visual-qa](../cad-visual-qa/SKILL.md)；图片/PDF 读 [image-pdf-ingestion](../image-pdf-ingestion/SKILL.md) | `hd schema base_shell`、`hd schema underlay_audit` |
-| **2. 拆改分区与多解强排** | [spatial-design](../spatial-design/SKILL.md)（按需查 `room_playbook.md` 多解菜单 / 别墅查 `multifloor_and_villa.md`）+ [interior-rules](../interior-rules/SKILL.md) | `hd schema variant_state`、`hd schema placement`、`hd schema millwork_lod200`；局部修改只用 `hd room-view` + `hd item-patch` |
-| **3. 立面水电与独立盲审** | [elevation-and-3d-staging](../elevation-and-3d-staging/SKILL.md) + [mep-rules](../mep-rules/SKILL.md) + [plans-examiner](../plans-examiner/SKILL.md) | `hd schema mep`、`hd millwork-elevations` |
+| **2. 拆改分区与多解强排** | [spatial-design](../spatial-design/SKILL.md)（按需查 `room_playbook.md` 多解菜单 / 别墅查 `multifloor_and_villa.md`）+ [interior-rules](../interior-rules/SKILL.md)（自主规划柜体收纳可选读 [cabinet-storage-planning](../cabinet-storage-planning/SKILL.md)） | `hd schema variant_state`、`hd schema placement`、`hd schema millwork_lod200`；局部修改只用 `hd room-view` + `hd item-patch` |
+| **3. 暖通先行、地面预铺、水电灯光与立面盲审** | 暖通/新风/地暖/三恒先行定顶地包络读 [hvac-climate-design](../hvac-climate-design/SKILL.md) → 瓷砖/木地板预铺排版与墙地对缝读 [floor-paving-design](../floor-paving-design/SKILL.md) → [elevation-and-3d-staging](../elevation-and-3d-staging/SKILL.md) + [lighting-design](../lighting-design/SKILL.md) + [mep-rules](../mep-rules/SKILL.md) + [plans-examiner](../plans-examiner/SKILL.md) | `hd schema mep`、`hd millwork-elevations`、`python scripts/check_lighting_and_mep.py` |
 | **4. 参考美图泛化 / 3D 光追** | 有小红书/Pinterest 参考图或做多风格发散必读 [reference-style-generalization](../reference-style-generalization/SKILL.md)；真 3D 渲染读 [clay-first-pbr-staging](../clay-first-pbr-staging/SKILL.md) + [furniture-3d-assets](../furniture-3d-assets/SKILL.md)（汇报机位读 [presentation-shot-camera](../presentation-shot-camera/SKILL.md)） | `hd schema style_channels`、`hd palettes` |
-| **5. 木作拆板、报价与交付** | 单柜深化读 [millwork-studio](../millwork-studio/SKILL.md) / 正向算板读 [custom-millwork-design](../custom-millwork-design/SKILL.md)；报价读 [project-quotation](../project-quotation/SKILL.md)；导出打包读 [sketchup-export-preview](../sketchup-export-preview/SKILL.md) | `hd schema millwork_studio`、`hd schema quote_profile` |
+| **5. 木作拆板、报价与交付** | 拆板前自主收纳规划（可选加分项）读 [cabinet-storage-planning](../cabinet-storage-planning/SKILL.md)；单柜深化读 [millwork-studio](../millwork-studio/SKILL.md) / 正向算板读 [custom-millwork-design](../custom-millwork-design/SKILL.md)；报价读 [project-quotation](../project-quotation/SKILL.md)；导出打包读 [sketchup-export-preview](../sketchup-export-preview/SKILL.md) | `hd schema millwork_studio`、`hd schema quote_profile` |
 
 ---
 
@@ -43,8 +43,10 @@ description: 全平层及复式家装设计标准作业流、Skills 与 `hd sche
    - 运行 `hd solve-check variants/<v>/state.json` 清零平面净距与三维竖向错误（`0 errors, 0 warnings`）。
    - 若有原始 CAD 底图，阅读 [cad-visual-qa](../cad-visual-qa/SKILL.md) 运行 `hd overlay ... --state variants/<v>/state.json` 检查四象限叠图与 **`unmodeled_diff.png`**。
 
-5. **立面标高、水电国标审计与独立盲审门禁（门禁三 & 门禁三·五）**
-   - 阅读 [elevation-and-3d-staging](../elevation-and-3d-staging/SKILL.md) 与 [mep-rules](../mep-rules/SKILL.md)（按需查 `hd schema mep`），跑 `hd elevation-map` 与 `hd millwork-elevations` 确认门窗标高及厨房吊柜/卫浴镜柜零遗漏；
+5. **暖通管路先行、立面标高、水电前置问询确认与独立盲审门禁（门禁三 & 门禁三·五）**
+   - 涉及中央空调、新风管道、分体空调、地暖或三恒/五恒系统时，**先阅读 [hvac-climate-design](../hvac-climate-design/SKILL.md) 按「2D 排管 → 3D 裸顶梁管复合 → 反推吊顶与地面抬高包络」确定真实净高与局部边吊宽度**；
+   - 阅读 [elevation-and-3d-staging](../elevation-and-3d-staging/SKILL.md)，跑 `hd elevation-map` 与 `hd millwork-elevations` 确认门窗标高及厨房吊柜/卫浴镜柜零遗漏；涉及瓷砖/木地板选规拼法、跨房通铺、厨卫墙地对缝与消灭极窄高危裁切砖时，阅读 [floor-paving-design](../floor-paving-design/SKILL.md)；
+   - **水电开工前强制前置问询门禁（严禁盲猜点位与电箱）**：进入 [lighting-design](../lighting-design/SKILL.md) 与 [mep-rules](../mep-rules/SKILL.md)（三维开槽排管必读 `grooving_and_3d_routing.md`）前，**若原图或用户尚未明确以下四类上游信息，必须先停下向用户确认后再动工**——① **强弱电箱、总进水阀、热水器等 `L0` 既有位置**（一般不随意改挪，底图缺失必问）；② **吊顶范围与空调/新风/地暖选型**；③ **灯光点位与开关控制逻辑**；④ **插座、组网 `AP` 与专用电器上下水清单**；
    - 阅读 [plans-examiner](../plans-examiner/SKILL.md)，唤起不继承设计上下文的独立只读审图子 Agent 盲审放行（`PASS`）后再进入 3D 阶段。
 
 6. **中性白模先行 + 参考美图七通道真换血 / 物理光追审片（门禁四）**
@@ -54,6 +56,6 @@ description: 全平层及复式家装设计标准作业流、Skills 与 `hd sche
      - **标准全屋 Cycles 光追交付**：阅读 [clay-first-pbr-staging](../clay-first-pbr-staging/SKILL.md)（及汇报分镜 [presentation-shot-camera](../presentation-shot-camera/SKILL.md)），配置 `<project>/assets/palettes/<style>.json` 七通道材质后运行 `hd render-suite --stage pbr [--samples 64]` 并逐张目视审片。
 
 7. **木作深化、全案报价、施工图/SketchUp 导出与零断链成品打包**
-   - **定制木作深化（按需）**：单柜 LOD 350 真板件与四合一总装图走 [millwork-studio](../millwork-studio/SKILL.md)（`hd millwork-studio`）；仅凭 DWG+效果图正向推导区间余量与六类板件精确块数走 [custom-millwork-design](../custom-millwork-design/SKILL.md)；
+   - **定制木作收纳规划与深化（按需）**：自主设计柜体内部空间时，拆板前可先走 [cabinet-storage-planning](../cabinet-storage-planning/SKILL.md)（场景自适应询问收纳方向/地域习惯或套用默认黄金分仓模板）；单柜 LOD 350 真板件与四合一总装图走 [millwork-studio](../millwork-studio/SKILL.md)（`hd millwork-studio`）；正向推导区间余量与六类板件精确块数走 [custom-millwork-design](../custom-millwork-design/SKILL.md)；
    - **全案报价（`hd quote`）**：阅读 [project-quotation](../project-quotation/SKILL.md)（按需查 `hd schema quote_profile`），输出双份 CSV 与交互式报价工作台；
    - **施工导出与零断链打包**：阅读 [sketchup-export-preview](../sketchup-export-preview/SKILL.md)，运行 `hd export --format all` 导出 5+1 图 `.dwg`、6 大图层 `.skp` 与 BOM，最后运行 `hd bundle` 产出 **0 断链**自包含离线交付包。

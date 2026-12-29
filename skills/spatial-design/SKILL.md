@@ -9,6 +9,7 @@ description: 国内平层及复式/别墅家装平面改造与布局实战规范
 - [references/component_siting.md](references/component_siting.md)：全屋组件与隐蔽设备选址表
 - [references/room_playbook.md](references/room_playbook.md)：各房间按净开间分级的小 / 中 / 大布局手法与功能组包络
 - [references/multifloor_and_villa.md](references/multifloor_and_villa.md)：**多楼层 / 复式 / 别墅必读**（竖向交通核旋转定轴、跨层湿区叠落与设备空腔封闭、挑空与天井通风、重家政成岛+分层轻水吧、双级门厅与副入户减法）
+- [../cabinet-storage-planning/SKILL.md](../cabinet-storage-planning/SKILL.md)：**定制柜内部收纳规划、南北地域柜深差异、800库与人群（儿童成长/适老）分仓按需选读**
 
 ## 冲突裁决顺序（规则打架时自上而下取舍）
 

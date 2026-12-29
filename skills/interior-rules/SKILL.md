@@ -24,8 +24,8 @@ description: 室内空间人体工学、相对摆放与台面吸附原语（`on_
 3. **梁底标高约束（`FixedObstacle.soffit_z_mm`）与柜顶自动齐边吊（`lod200.align_top`）**：
    - 在 `base_shell.json` 的 `fixed_obstacles` 中，结构梁（`kind: "beam"`）可通过 `soffit_z_mm` 声明真实梁底标高（可从 `hd parse-dwg` 的 `elevation_hints` 获取，见 [elevation-and-3d-staging](../elevation-and-3d-staging/SKILL.md)），求解器会自动将该房间目标吊顶标高收敛至梁底；
    - 定制高柜、通顶衣柜与顶部吊柜应设置 `lod200.align_top: "soffit"`（自动齐平所在房间边吊/梁底标高）或 `"ceiling"`（直通结构顶板），由求解器自动根据底标高 `z_mm` 反算并写回精确柜高，根除手算误差。
-4. **定制高柜竖向分舱序列（`lod200.bays: list[MillworkBaySpec]`，对接 `hd millwork-elevations` 与 [millwork-studio](../millwork-studio/SKILL.md)）**：
-   - 自下而上精细定义餐边水吧柜、西厨电器高柜、浴室镜柜组合的每一层分舱：
+4. **定制高柜竖向分舱序列（`lod200.bays: list[MillworkBaySpec]`，对接 `hd millwork-elevations`、[cabinet-storage-planning](../cabinet-storage-planning/SKILL.md) 与 [millwork-studio](../millwork-studio/SKILL.md)）**：
+   - 自主规划衣柜、纯正玄关鞋柜（鞋衣隔离+吞强电箱）、餐边水吧（退台防碰头+零食拉盘）、满墙电视柜（藏八露二+暗埋穿线）、800库或家政柜时，可按需参考 [cabinet-storage-planning](../cabinet-storage-planning/SKILL.md) 的**外立面门扇严格等分、进门动线顺序与地域/人群黄金分仓模板**；自下而上精细定义每一层分舱：
      - `kind`：`"base_doors"`（下柜门）｜`"drawers"`（抽屉组）｜`"open_niche"`（中空操作壁龛）｜`"upper_doors"`（顶部吊柜门）｜`"appliance_slot"`（内嵌厨电仓）｜`"mirror_cabinet"`（卫浴镜柜）；
      - `height_mm`：单舱高度（留空 `null` 时自动均分扣除踢脚后的剩余净高，配合 `align_top: "soffit"` 极其丝滑）；
      - `depth_mm`：分舱独立进深（例如下柜 `600mm`、中空龛与浅上柜设 `depth_mm: 350` 防碰头退台）；

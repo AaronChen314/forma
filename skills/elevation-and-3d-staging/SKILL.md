@@ -27,7 +27,7 @@ description: 原始 CAD 标高/梁线自动提取（`elevation_hints`）、3D �
      - 卫生间高窗（兼顾隐私与排风）：`1100 mm`。
 3. **3D 前置双立面可视化门禁**：
    - **门窗标高门禁**：运行 `hd elevation-map base/base_shell.json -o base/` 生成 `base/elevation_markers.png`（自动归并连续飘窗/弧窗并标注 `离地 / 窗高 / 顶标高`），目视自检标注无重叠并请用户确认；
-   - **木作立面防漏门禁**：运行 `hd millwork-elevations variants/<v>/state.json -o variants/<v>/elevations/`，重点核验柜体立面完整性（注：以下 ①② 为**无视觉参考图时的自主设计默认标准**；若有参考效果图/VR 输入则严格按实景与 [custom-millwork-design](../custom-millwork-design/SKILL.md) 还原）：① **客厅默认满墙通顶收纳**（无参考图时采用 `2400~2610mm` 通顶一体高柜并带 `middle_open` 电视留空龛）；② **卧室严格区分床尾半高矮柜与斗柜**（正对床尾为 `750~820mm` 横向多门半高矮柜，斗柜为 `960~1150mm` 单列横抽四/五斗柜 `一列横抽` 且高于床尾半高柜）；③ **厨房实墙面地柜 + 吊柜成套齐备**（所有非外窗实墙地柜上方均配齐 `z_mm = 1550~1600mm` 的 `wall_cabinet` / `hood_wall_cab` 吊柜及冰箱顶柜，顶齐边吊或统一顶线，且不遮挡外窗、卫生间镜柜无遗漏；单柜板件深化详见 [millwork-studio](../millwork-studio/SKILL.md)）。
+   - **木作立面防漏门禁**：运行 `hd millwork-elevations variants/<v>/state.json -o variants/<v>/elevations/`，重点核验柜体立面完整性（注：以下 ①② 为**无视觉参考图时的自主设计默认标准**，内部收纳分仓与同一连续柜面**门扇 100% 严格等分**规范详见 [cabinet-storage-planning](../cabinet-storage-planning/SKILL.md)；若有参考效果图/VR 输入则严格按实景与 [custom-millwork-design](../custom-millwork-design/SKILL.md) 还原）：① **客厅默认满墙通顶收纳**（无参考图时采用 `2400~2610mm` 通顶一体高柜、遵循“藏八露二”并带 `middle_open` 电视留空龛）；② **卧室严格区分床尾半高矮柜与斗柜**（正对床尾为 `750~820mm` 横向多门半高矮柜，斗柜为 `960~1150mm` 单列横抽四/五斗柜 `一列横抽` 且高于床尾半高柜）；③ **厨房实墙面地柜 + 吊柜成套齐备**（所有非外窗实墙地柜上方均配齐 `z_mm = 1550~1600mm` 的 `wall_cabinet` / `hood_wall_cab` 吊柜及冰箱顶柜，餐边水吧上吊柜退浅至 `320~350mm` 防碰头，顶齐边吊或统一顶线且不遮挡外窗、卫生间镜柜无遗漏；单柜板件深化详见 [millwork-studio](../millwork-studio/SKILL.md)）。
 
 ---
 
