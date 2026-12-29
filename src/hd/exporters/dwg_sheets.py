@@ -12,7 +12,7 @@ from shapely.geometry import Polygon
 from hd.blender.hardscape_prep import WET_KEYS, build_hardscape_data
 from hd.dwg.converter import find_oda_converter
 from hd.exporters.dwg_dims import add_wall_hatch, draw_gb_axes_and_dims, draw_opening_schedule, setup_gb_standards
-from hd.exporters.dwg_mep_sheet import MEP_SHEET_TITLE, draw_mep_sheet, setup_mep_layers
+from hd.exporters.dwg_mep_sheet import draw_mep_sheet, draw_routed_mep_sheets, mep_sheet_titles, setup_mep_layers
 from hd.schema import Opening, Wall
 from hd.spatial.geom import door_swing_polygon, item_polygon, wall_polygon, wall_unit_vectors
 from hd.spatial.solver import ResolvedScene
@@ -142,9 +142,9 @@ def export_5sheet_construction_dxf(scene: ResolvedScene, out_dir: Path) -> dict[
     meta = f"{scene.base_shell.project_name} | {scene.variant.variant_id} | SCALE 1:1 (mm)"
     if scene.base_shell.underlay_meta and scene.base_shell.underlay_meta.quality_grade == "estimated_scale":
         meta += " | [估算比例，开工前须现场复尺]"
-    has_mep = bool(scene.variant.mep and (scene.variant.mep.points or scene.variant.mep.circuits))
-    titles = [*SHEET_TITLES, MEP_SHEET_TITLE] if has_mep else list(SHEET_TITLES)
-    if has_mep:
+    mep_titles = mep_sheet_titles(scene)
+    titles = [*SHEET_TITLES, *mep_titles]
+    if mep_titles:
         setup_mep_layers(doc)
     for idx, title in enumerate(titles):
         _draw_sheet_frame(msp, bbox, step_x * idx, title, meta)
@@ -274,10 +274,12 @@ def export_5sheet_construction_dxf(scene: ResolvedScene, out_dir: Path) -> dict[
         mat = room.floor_material or ("750x1500防滑洞石砖" if is_wet else scene.variant.style.floor_material)
         msp.add_text(f"{room.name} | {mat} | {rpoly.area / 1e6:.1f}㎡", height=135.0, dxfattribs={"layer": "A-ANNO", "insert": (rx + dx4 - 360.0, ry)})
 
-    if has_mep:
-        dx5 = step_x * 5
-        _draw_active_shell(msp, scene, dx5, with_swings=True)
-        draw_mep_sheet(msp, scene, bbox, dx5)
+    for m_idx in range(len(mep_titles)):
+        _draw_active_shell(msp, scene, step_x * (5 + m_idx), with_swings=(m_idx == 0))
+    if len(mep_titles) == 1:
+        draw_mep_sheet(msp, scene, bbox, step_x * 5)
+    elif len(mep_titles) == 2:
+        draw_routed_mep_sheets(msp, scene, bbox, step_x * 5, step_x * 6)
 
     dxf_path = out_dir / f"{scene.variant.variant_id}_5sheets.dxf"
     doc.saveas(str(dxf_path))

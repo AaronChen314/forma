@@ -16,6 +16,7 @@ CAT_FLOOR = "03_地面铺装_Floors_Rugs"
 CAT_MILL = "04_定制木作_Custom_Millwork"
 CAT_FURN = "05_活动家具_Loose_Furniture"
 CAT_DECOR = "06_灯具五金软装_Fixtures_Decor"
+CAT_MEP = "07_隐蔽水电开槽与管线_MEP"
 
 MILLWORK_SYMS = {
     "feature_wall", "sill", "sink_cabinet", "cooktop_cabinet", "fireplace", "screen",
@@ -118,6 +119,15 @@ def classify_scene_object(obj_name: str, ctx: dict[str, object]) -> tuple[list[s
     mw_ids: set[str] = ctx["mw_ids"]  # type: ignore[assignment]
     dc_ids: set[str] = ctx["dc_ids"]  # type: ignore[assignment]
     san_ids: set[str] = ctx["san_ids"]  # type: ignore[assignment]
+
+    # 0. Concealed 3D MEP Chase Grooves, 86 Boxes, Conduits & Foil Shields
+    if obj_name.startswith("Mep_"):
+        if obj_name.startswith(("Mep_Groove_", "Mep_FloorGroove_", "Mep_Box_")):
+            rid = _match_suffix_id(obj_name, rids)
+            return ([CAT_MEP, _room_label(rid, rooms), "01_开槽与86底盒_Grooves_Boxes"], "07a_墙地开槽与底盒_Grooves_Boxes")
+        if obj_name.startswith(("Mep_Run_cold_", "Mep_Run_hot_", "Mep_Run_drain_")):
+            return ([CAT_MEP, "00_给排水管路_Plumbing", obj_name], "07c_给排水冷热排污管_Plumbing_Runs")
+        return ([CAT_MEP, "00_强弱电管路_Electrical", obj_name], "07b_强弱电穿线管_Electrical_Runs")
 
     # 1. Segmented Walls & Structure
     if obj_name.startswith("Wall_Ext_"):

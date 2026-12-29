@@ -17,6 +17,7 @@ from hd.spatial.rules.clearance import (
 from hd.spatial.rules.dim_chains import check_dim_chains
 from hd.spatial.rules.ergo_extra import check_ergo_extra_rules
 from hd.spatial.rules.mep_cross_trade import check_mep_cross_trade_rules
+from hd.spatial.rules.mep_routing_rules import check_mep_routing_rules
 from hd.spatial.rules.mep_rules import check_mep_rules
 from hd.spatial.rules.vertical_3d import check_vertical_3d_rules
 from hd.spatial.rules.wall_integrity import (
@@ -36,6 +37,7 @@ class ValidationReport(BaseModel):
     issues: list[DiagnosticIssue]
     snapshot_path: str | None = None
     layout_svg_path: str | None = None
+    mep_svg_path: str | None = None
 
 
 def validate_scene(scene: ResolvedScene) -> list[DiagnosticIssue]:
@@ -52,6 +54,7 @@ def validate_scene(scene: ResolvedScene) -> list[DiagnosticIssue]:
     issues.extend(check_dim_chains(scene))
     issues.extend(check_mep_rules(scene))
     issues.extend(check_mep_cross_trade_rules(scene))
+    issues.extend(check_mep_routing_rules(scene))
     return issues
 
 
@@ -111,6 +114,7 @@ def _write_snapshot(scene: ResolvedScene, *, passed: bool, svg_path: Path) -> Pa
 
 def run_solve_check(state_path: Path, *, write_state: bool = True) -> ValidationReport:
     """Solve placements, validate rules, render layout_2d.svg, and archive state + drawing snapshots."""
+    from hd.dwg.mep_svg import render_mep_layout_svg
     from hd.dwg.svg_renderer import render_layout_2d_svg
 
     scene = load_scene(state_path)
@@ -125,6 +129,7 @@ def run_solve_check(state_path: Path, *, write_state: bool = True) -> Validation
 
     svg_path = state_path.parent / "layout_2d.svg"
     render_layout_2d_svg(scene, issues, svg_path)
+    mep_svg = render_mep_layout_svg(scene, state_path.parent / "mep_layout_2d.svg")
     snap_path = _write_snapshot(scene, passed=(len(errors) == 0), svg_path=svg_path)
 
     return ValidationReport(
@@ -134,4 +139,5 @@ def run_solve_check(state_path: Path, *, write_state: bool = True) -> Validation
         issues=issues,
         snapshot_path=str(snap_path),
         layout_svg_path=str(svg_path),
+        mep_svg_path=str(mep_svg) if mep_svg is not None else None,
     )

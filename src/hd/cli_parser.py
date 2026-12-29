@@ -111,7 +111,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_rs = sub.add_parser("render-suite", help="Zero-script automated multi-room Clay, Cutaway & Cycles PBR render suite")
     p_rs.add_argument("state_path", type=Path)
     p_rs.add_argument("-o", "--out-dir", type=Path, default=None)
-    p_rs.add_argument("--stage", choices=["clay", "cutaway", "inroom", "diorama", "section", "pbr", "both"], default="pbr")
+    p_rs.add_argument("--stage", choices=["clay", "cutaway", "inroom", "diorama", "section", "mep", "pbr", "both"], default="pbr")
     p_rs.add_argument("--rooms", default=None, help="Optional comma-separated room_ids")
     p_rs.add_argument("--samples", type=int, default=32)
     p_rs.add_argument("--camera-style", choices=["auto", "diagonal", "axial", "reverse", "intimate", "presentation"], default="auto")

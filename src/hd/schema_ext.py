@@ -7,6 +7,7 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 Point2D = tuple[float, float]
+Point3D = tuple[float, float, float]
 QualityGrade = Literal["cad_1to1", "photo_ref", "sketch_dim_driven", "estimated_scale"]
 MepSystem = Literal["power", "light", "weak", "cold", "hot", "drain"]
 MepKind = Literal[
@@ -40,6 +41,9 @@ MepKind = Literal[
     "hot",
     "drain",
     "gas",
+    "water_heater",
+    "ap",
+    "ac_indoor",
 ]
 TilePattern = Literal["grid", "half", "third", "diag", "herring", "basket", "checker", "random"]
 
@@ -98,16 +102,51 @@ class MepCircuit(BaseModel):
     id: str
     system: MepSystem
     wire_spec: str = "BV 2.5mm²"
+    conduit_spec: Optional[str] = None
     breaker_spec: str = "C16 1P+N"
     routing: Literal["floor", "ceiling"] = "floor"
     notes: Optional[str] = None
 
 
+class MepGroove(BaseModel):
+    """Declarative wall or floor chase groove cut prior to laying conduits or pipes."""
+
+    id: str
+    host: Literal["wall", "floor"] = "wall"
+    room_id: str
+    wall_id: Optional[str] = None
+    u0_mm: Optional[float] = Field(default=None, ge=0.0)
+    z0_mm: float = Field(default=0.0, ge=0.0)
+    u1_mm: Optional[float] = Field(default=None, ge=0.0)
+    z1_mm: float = Field(default=300.0, ge=0.0)
+    pts_mm: Optional[list[Point2D]] = None
+    width_mm: float = Field(default=35.0, gt=0.0)
+    depth_mm: float = Field(default=35.0, gt=0.0)
+
+
+class MepRun(BaseModel):
+    """Physical 3D orthogonal conduit or pipe run laid inside grooves, floor screed, or ceiling voids."""
+
+    id: str
+    circuit_id: str
+    system: MepSystem
+    from_id: Optional[str] = None
+    to_id: Optional[str] = None
+    routing: Literal["floor", "ceiling", "wall"] = "floor"
+    conduit_spec: str = "PVC Φ20"
+    wire_count: int = Field(default=3, ge=0)
+    groove_ids: list[str] = Field(default_factory=list)
+    pts_3d_mm: list[Point3D] = Field(min_length=2)
+    notes: Optional[str] = None
+
+
 class MepSpec(BaseModel):
-    """Per-variant structured MEP points and circuits."""
+    """Per-variant structured MEP points, circuits, chase grooves, and 3D conduit/pipe runs."""
 
     points: list[MepPoint] = Field(default_factory=list)
     circuits: list[MepCircuit] = Field(default_factory=list)
+    grooves: list[MepGroove] = Field(default_factory=list)
+    runs: list[MepRun] = Field(default_factory=list)
 
 
 class RoomLightingSpec(BaseModel):

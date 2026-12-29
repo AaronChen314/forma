@@ -24,6 +24,7 @@ BPY_MILLWORK = REPO_ROOT / "src" / "hd" / "blender" / "bpy_millwork.py"
 BPY_BAYS = REPO_ROOT / "src" / "hd" / "blender" / "bpy_bays.py"
 BPY_ASSET_LOADER = REPO_ROOT / "src" / "hd" / "blender" / "bpy_asset_loader.py"
 BPY_GROUPS = REPO_ROOT / "src" / "hd" / "blender" / "bpy_groups.py"
+BPY_MEP = REPO_ROOT / "src" / "hd" / "blender" / "bpy_mep.py"
 BPY_SKP = REPO_ROOT / "src" / "hd" / "blender" / "bpy_skp.py"
 BPY_SUITE_RENDER = REPO_ROOT / "src" / "hd" / "blender" / "bpy_suite_render.py"
 BPY_CABINET_STUDIO = REPO_ROOT / "src" / "hd" / "millwork" / "bpy_cabinet_studio.py"
@@ -32,7 +33,7 @@ BPY_NORM_TEMPLATE = REPO_ROOT / "src" / "hd" / "assets" / "bpy_norm_template.py"
 
 def test_bpy_runner_imports_only_stdlib_and_blender() -> None:
     allowed_map = {
-        BPY_RUNNER: {"__future__", "json", "math", "sys", "pathlib", "bpy", "bmesh", "mathutils", "bpy_items", "bpy_hardscape", "bpy_pbr", "bpy_groups"},
+        BPY_RUNNER: {"__future__", "json", "math", "sys", "pathlib", "bpy", "bmesh", "mathutils", "bpy_items", "bpy_hardscape", "bpy_pbr", "bpy_groups", "bpy_mep"},
         BPY_BEVEL: {"__future__", "math", "bpy"},
         BPY_HARDSCAPE: {"__future__", "math", "bmesh", "bpy", "bpy_bevel"},
         BPY_PBR: {"__future__", "json", "pathlib", "bpy"},
@@ -41,6 +42,7 @@ def test_bpy_runner_imports_only_stdlib_and_blender() -> None:
         BPY_BAYS: {"__future__", "bpy_bevel"},
         BPY_ASSET_LOADER: {"__future__", "math", "pathlib", "bpy", "mathutils"},
         BPY_GROUPS: {"__future__", "json", "re", "bpy"},
+        BPY_MEP: {"__future__", "math", "bmesh", "bpy", "mathutils"},
         BPY_SKP: {"__future__", "json", "re", "shutil", "sys", "html", "pathlib", "bmesh", "bpy", "bpy_groups"},
         BPY_SUITE_RENDER: {"__future__", "json", "math", "sys", "pathlib", "bpy", "mathutils"},
         BPY_CABINET_STUDIO: {"__future__", "html", "json", "math", "re", "shutil", "sys", "pathlib", "bmesh", "bpy", "mathutils"},

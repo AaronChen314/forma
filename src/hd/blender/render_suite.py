@@ -16,6 +16,7 @@ from hd.blender.presentation_shots import compute_presentation_views
 from hd.blender.build_floor import build_floor_via_blender
 from hd.blender.diorama_workbench import run_diorama_workbench_suite
 from hd.blender.inroom_workbench import run_inroom_workbench_suite
+from hd.blender.mep_workbench import run_mep_workbench_suite
 from hd.blender.hardscape_prep import build_hardscape_data
 from hd.blender.palettes import resolve_palette_spec
 from hd.blender.sculta_floor import run_sculta_floor_clay
@@ -24,7 +25,7 @@ from hd.spatial.solver import ResolvedScene, load_scene, solve_scene
 
 BPY_SUITE_RENDER_PATH = Path(__file__).resolve().parent / "bpy_suite_render.py"
 PORTAL_EXTERIOR_OFFSET_MM = 650.0
-VALID_STAGES = {"clay", "pbr", "both", "cutaway", "diorama", "section", "inroom"}
+VALID_STAGES = {"clay", "pbr", "both", "cutaway", "diorama", "section", "inroom", "mep"}
 
 
 def _asset_search_dirs(state_path: Path, sub: str) -> list[Path]:
@@ -210,6 +211,8 @@ def run_render_suite(state_path: Path, out_dir: Path, *, stage: str = "pbr", roo
     """Generate `render_suite_job.json`, build Sculta white-model or `scene.blend`, render views, and emit gallery."""
     if stage not in VALID_STAGES: raise ValueError(f"Invalid render-suite stage '{stage}'; expected one of {sorted(VALID_STAGES)}")
     if engine not in {"auto", "sculta", "blender"}: raise ValueError(f"Invalid engine '{engine}'; expected 'auto', 'sculta', or 'blender'")
+    if stage == "mep":
+        return run_mep_workbench_suite(state_path, out_dir, rooms=rooms, samples=samples, script_only=script_only)
     if stage in {"diorama", "section", "inroom"}:
         if engine == "sculta":
             raise ValueError(f"Stage '{stage}' requires Blender Workbench section-clipping cameras; use engine='auto' or 'blender'")

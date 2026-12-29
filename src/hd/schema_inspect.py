@@ -18,7 +18,7 @@ TOPIC_SUMMARIES: dict[str, str] = {
     "placement": "Deterministic relative & 3D surface-snap primitives (PlacementSpec, Transform3D)",
     "millwork_lod200": "Whole-home custom cabinet elevation, soffit-align, bays & ItemSymbol literals",
     "millwork_studio": "Standalone LOD-350 cabinet shop-drawing & board spec (MillworkUnitSpec, CabinetModuleSpec)",
-    "mep": "Electrical, lighting, weak-current & plumbing points/circuits (MepSpec, MepPoint, MepCircuit)",
+    "mep": "MEP points, circuits, chase grooves & 3D conduit/pipe runs (MepSpec, MepPoint, MepCircuit, MepGroove, MepRun)",
     "underlay_audit": "Image/PDF quality grade, dim chains, tiling & uncertainties (UnderlayMeta, DimChainSpec)",
     "style_channels": "7-channel reference-image material contract (wall/ceiling/floor/wood/stone/metal/fabric)",
     "quote_profile": "Decoupled quotation scope switches, craft factors & millwork pricing (QuoteProfile)",
@@ -30,7 +30,7 @@ _TOPIC_MODELS: dict[str, tuple[type[BaseModel], ...]] = {
     "placement": (sc.PlacementSpec, sc.Transform3D),
     "millwork_lod200": (sc.CabinetLOD200, sc.MillworkBaySpec),
     "millwork_studio": (ms.MillworkUnitSpec, ms.CabinetModuleSpec, ms.LowerZoneSpec, ms.UpperZoneSpec, ms.WrapFrameSpec),
-    "mep": (sx.MepSpec, sx.MepPoint, sx.MepCircuit, sx.RoomLightingSpec),
+    "mep": (sx.MepSpec, sx.MepPoint, sx.MepCircuit, sx.MepGroove, sx.MepRun, sx.RoomLightingSpec),
     "underlay_audit": (sx.UnderlayMeta, sx.DimChainSpec, sx.RoomTileSpec, sx.UncertaintyNote),
     "quote_profile": (qp.QuoteProfile, qp.ScopeSwitches, qp.CraftFactors, qp.MillworkPricingConfig, qp.CommercialTerms),
 }

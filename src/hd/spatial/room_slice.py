@@ -75,7 +75,10 @@ def inspect_room_slice(state_path: Path, room_id: str) -> dict[str, object]:
             walls_out.append(
                 {
                     "id": w.id,
+                    "start": [round(float(w.start[0]), 1), round(float(w.start[1]), 1)],
+                    "end": [round(float(w.end[0]), 1), round(float(w.end[1]), 1)],
                     "length_mm": w_len,
+                    "thickness_mm": round(float(w.thickness_mm), 1),
                     "load_bearing": w.load_bearing,
                     "openings": w_ops,
                 }
@@ -103,13 +106,38 @@ def inspect_room_slice(state_path: Path, room_id: str) -> dict[str, object]:
         )
 
     item_room_map = {it.id: it.room_id for it in scene.items}
+    mep_out: dict[str, object] | None = None
+    if scene.variant.mep is not None:
+        mep = scene.variant.mep
+        for p in mep.points:
+            item_room_map[p.id] = p.room_id
+        for g in mep.grooves:
+            item_room_map[g.id] = g.room_id
+        r_pts = [
+            {"id": p.id, "kind": p.kind, "position_mm": [round(p.position_mm[0], 1), round(p.position_mm[1], 1)], "z_mm": round(p.z_mm, 1), "circuit_id": p.circuit_id}
+            for p in mep.points
+            if p.room_id == room_id
+        ]
+        r_grvs = [
+            {"id": g.id, "host": g.host, "wall_id": g.wall_id, "u0_mm": g.u0_mm, "u1_mm": g.u1_mm, "z0_mm": g.z0_mm, "z1_mm": g.z1_mm, "width_mm": g.width_mm}
+            for g in mep.grooves
+            if g.room_id == room_id
+        ]
+        local_ids = {p["id"] for p in r_pts} | {g["id"] for g in r_grvs}
+        r_runs = [
+            {"id": r.id, "circuit_id": r.circuit_id, "system": r.system, "routing": r.routing, "conduit_spec": r.conduit_spec}
+            for r in mep.runs
+            if r.from_id in local_ids or r.to_id in local_ids or bool(set(r.groove_ids) & local_ids)
+        ]
+        mep_out = {"points": r_pts, "grooves": r_grvs, "runs": r_runs}
+
     room_issues = [
         iss.model_dump()
         for iss in validate_scene(scene)
         if _issue_belongs_to_room(iss, room.id, room.name, item_room_map, room_struct_ids)
     ]
 
-    return {
+    out_slice: dict[str, object] = {
         "room_id": room.id,
         "room_name": room.name,
         "soffit_z_mm": soffit_z,
@@ -119,6 +147,9 @@ def inspect_room_slice(state_path: Path, room_id: str) -> dict[str, object]:
         "items": items_out,
         "room_issues": room_issues,
     }
+    if mep_out is not None:
+        out_slice["mep"] = mep_out
+    return out_slice
 
 
 def patch_scene_item(

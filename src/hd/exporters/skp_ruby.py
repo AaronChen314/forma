@@ -24,6 +24,7 @@ SKP_TAG_FOLDERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("04_定制木作", ("04_定制木作_Custom_Millwork", "04a_木作柜体骨架_Carcass", "04b_木作门板抽面_Doors", "04c_木作五金灯带_Hardware", "04d_木作柜内陈列_Vignettes")),
     ("05_活动家具", ("05_活动家具_Loose_Furniture",)),
     ("06_灯具软装洁具", ("06_灯具五金软装_Fixtures_Decor", "06a_窗帘布艺_Curtains", "06b_灯具开关_Lighting_Switches", "06c_挂画绿植软装_Art_Decor", "06d_卫浴洁具_Sanitary")),
+    ("07_隐蔽水电", ("07_隐蔽水电开槽与管线_MEP", "07a_墙地开槽与底盒_Grooves_Boxes", "07b_强弱电穿线管_Electrical_Runs", "07c_给排水冷热排污管_Plumbing_Runs")),
 )
 
 
@@ -75,9 +76,16 @@ def build_camera_pages_ruby(scene: ResolvedScene) -> tuple[list[str], int]:
             '["05_活动家具_Loose_Furniture", "06_灯具五金软装_Fixtures_Decor", "06a_窗帘布艺_Curtains", "06b_灯具开关_Lighting_Switches", "06c_挂画绿植软装_Art_Decor", "03b_块毯软装_Area_Rugs"].each { |k| sys_layers[k].visible = false if sys_layers[k] }\n'
             'pg_sh = model.pages["00c_净硬装与定制底图"] || model.pages.add("00c_净硬装与定制底图")\n'
             "pg_sh.transition_time, pg_sh.use_hidden_layers = 0.6, true\n"
-            "pg_sh.update(33)"
+            "pg_sh.update(33)\n"
+            "set_all_vis.call(true)\n"
+            "set_ceil_vis.call(false)\n"
+            "set_mep_vis.call(true)\n"
+            '["04b_木作门板抽面_Doors", "05_活动家具_Loose_Furniture", "06a_窗帘布艺_Curtains", "06c_挂画绿植软装_Art_Decor", "03b_块毯软装_Area_Rugs"].each { |k| sys_layers[k].visible = false if sys_layers[k] }\n'
+            'pg_mep = model.pages["00d_隐蔽水电开槽与管线"] || model.pages.add("00d_隐蔽水电开槽与管线")\n'
+            "pg_mep.transition_time, pg_mep.use_hidden_layers = 0.6, true\n"
+            "pg_mep.update(33)"
         )
-        return lines, len(lines) + 1
+        return lines, len(lines) + 2
     return lines, len(lines)
 
 
@@ -167,6 +175,7 @@ def write_skp_ruby_bridge(
         '  leaves_map.each_value { |v| by_name[v["display_name"]] = v if v["display_name"] }',
         "  fallback_path = lambda do |probe|",
         '    next ["01_吊顶系统_Ceilings", "Ceilings"] if probe =~ /Ceiling_/',
+        '    next ["07_隐蔽水电开槽与管线_MEP", "MEP"] if probe =~ /Mep_/',
         '    next ["06_灯具五金软装_Fixtures_Decor", "Curtains"] if dc_tags.any? { |t| probe.include?(t) }',
         '    next ["03_地面铺装_Floors_Rugs", "Floors"] if probe =~ /Floor_|Obs_Rug|Obs_Skirt/',
         '    next ["04_定制木作_Custom_Millwork", probe] if mw_tags.any? { |t| probe.include?(t) }',
@@ -200,7 +209,9 @@ def write_skp_ruby_bridge(
         "    end",
         "  end",
         "  model.definitions.purge_unused if model.definitions.respond_to?(:purge_unused)",
-        "  set_all_vis = lambda { |v| sys_layers.each_value { |l| l.visible = v } }",
+        "  mep_keys = [\"07_隐蔽水电开槽与管线_MEP\", \"07a_墙地开槽与底盒_Grooves_Boxes\", \"07b_强弱电穿线管_Electrical_Runs\", \"07c_给排水冷热排污管_Plumbing_Runs\"]",
+        "  set_mep_vis = lambda { |v| mep_keys.each { |k| sys_layers[k].visible = v if sys_layers[k] } }",
+        "  set_all_vis = lambda { |v| sys_layers.each { |k, l| l.visible = (mep_keys.include?(k) ? false : v) } }",
         '  set_ceil_vis = lambda { |v| ["01_吊顶系统_Ceilings", "01b_吊顶射灯灯带_Ceiling_Lights"].each { |k| sys_layers[k].visible = v if sys_layers[k] } }',
         *(f"  {ln}" for blk in cam_blocks for ln in blk.splitlines()),
         "  set_all_vis.call(true)",

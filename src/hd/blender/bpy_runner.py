@@ -18,6 +18,7 @@ import bpy_pbr  # type: ignore[import-not-found]
 from bpy_groups import organize_blend_collections_and_tags  # type: ignore[import-not-found]
 from bpy_hardscape import build_hardscape_3d  # type: ignore[import-not-found]
 from bpy_items import add_prim, build_item_3d, reset_items_cache, set_no_shadow  # type: ignore[import-not-found]
+from bpy_mep import build_mep_3d  # type: ignore[import-not-found]
 from bpy_pbr import apply_scene_world_uvs, build_pbr_materials  # type: ignore[import-not-found]
 from mathutils import Vector  # type: ignore[import-not-found]
 
@@ -26,16 +27,13 @@ WET_KEYWORDS = ("卫", "厨", "洗", "宠", "设备", "阳台")
 
 def _make_room_slab(name: str, pts_mm: list[list[float]], z_m: float, mat, *, face_down: bool = False) -> None:
     pts = list(pts_mm[:-1]) if len(pts_mm) >= 2 and pts_mm[0] == pts_mm[-1] else list(pts_mm)
-    if len(pts) < 3:
-        return
+    if len(pts) < 3: return
     mesh, bm = bpy.data.meshes.new(name), bmesh.new()
     verts = [bm.verts.new((p[0] / 1000.0, p[1] / 1000.0, z_m)) for p in pts]
     bmesh.ops.triangle_fill(bm, use_beauty=True, use_dissolve=False, edges=[bm.edges.new((verts[i], verts[(i + 1) % len(verts)])) for i in range(len(verts))])
     for f in bm.faces:
-        if (f.normal.z > 0.0) if face_down else (f.normal.z < 0.0):
-            f.normal_flip()
-    bm.to_mesh(mesh)
-    bm.free()
+        if (f.normal.z > 0.0) if face_down else (f.normal.z < 0.0): f.normal_flip()
+    bm.to_mesh(mesh); bm.free()  # noqa: E702
     obj = bpy.data.objects.new(name, mesh)
     obj.data.materials.append(mat)
     bpy.context.collection.objects.link(obj)
@@ -192,6 +190,7 @@ def run_build(resolved_json: Path, out_blend: Path) -> None:
         if str(item.get("room_id", "")) in curtain_rids and (sym_s in {"curtain", "sheer"} or "窗帘" in nm_s or "纱帘" in nm_s):
             continue
         build_item_3d(item, mats)
+    build_mep_3d(data)
     apply_scene_world_uvs(repeat_by_name)
     upgrade_fn = getattr(bpy_pbr, "upgrade_imported_asset_materials", None)
     if callable(upgrade_fn):

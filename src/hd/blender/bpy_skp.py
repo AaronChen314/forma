@@ -16,9 +16,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import bmesh  # type: ignore[import-not-found]
 import bpy  # type: ignore[import-not-found]
-from bpy_groups import CAT_CEIL, CAT_DECOR, CAT_FLOOR, CAT_FURN, CAT_MILL, CAT_WALL, build_group_context, classify_scene_object  # type: ignore[import-not-found]
+from bpy_groups import CAT_CEIL, CAT_DECOR, CAT_FLOOR, CAT_FURN, CAT_MEP, CAT_MILL, CAT_WALL, build_group_context, classify_scene_object  # type: ignore[import-not-found]
 
-_CAT_ORDER = (CAT_CEIL, CAT_WALL, CAT_FLOOR, CAT_MILL, CAT_FURN, CAT_DECOR)
+_CAT_ORDER = (CAT_CEIL, CAT_WALL, CAT_FLOOR, CAT_MILL, CAT_FURN, CAT_DECOR, CAT_MEP)
 
 
 def _safe_id(raw: str) -> str:
@@ -272,7 +272,7 @@ def run_skp_export(
         if obj.type != "MESH" or not obj.users_collection or obj.name.startswith("_Tpl_"):
             continue
         dae_objs.append(obj)
-        if obj.name.startswith("Ceiling_") and not obj.name.startswith("Ceiling_Ch"):
+        if (obj.name.startswith("Ceiling_") and not obj.name.startswith("Ceiling_Ch")) or obj.name.startswith("Mep_"):
             obj.hide_viewport, obj.hide_render = True, True
             obj.select_set(False)
         else:

@@ -81,5 +81,5 @@ def test_existing_project_backward_compatible() -> None:
             assert shell.underlay_meta is None
     for sf in state_files:
         state = VariantState.model_validate_json(sf.read_text(encoding="utf-8"))
-        if sf.parents[2].name == "project_01":
+        if sf.parents[2].name == "project_01" and sf.parent.name == "v1_default":
             assert state.mep is None

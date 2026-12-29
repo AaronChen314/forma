@@ -141,11 +141,21 @@ def _is_exterior_wall(wall, outer_ring) -> bool:
 def build_fused_wall_data(
     scene: ResolvedScene,
     strip_mm: float = 1500.0,
+    *,
+    carve_mep_grooves: bool = False,
 ) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
     """Compute 2.5D Z-band hole-free wall shells partitioned per `wall_id` and continuous glass shells."""
     if not scene.active_walls:
         return [], []
     cuts, glass_shells = _collect_opening_cuts_and_glass(scene, strip_mm=strip_mm)
+    if carve_mep_grooves and scene.variant.mep is not None:
+        from hd.spatial.mep_geom import resolve_mep_geometry
+
+        mep_g = resolve_mep_geometry(scene)
+        for wg in mep_g.wall_grooves:
+            cuts.append((wg.z_min_mm, wg.z_max_mm, Polygon(wg.cut_poly_2d)))
+        for pk in mep_g.box_pockets:
+            cuts.append((pk.z_min_mm, pk.z_max_mm, Polygon(pk.cut_poly_2d)))
     z_breaks = sorted(
         {
             0.0,
@@ -222,13 +232,14 @@ def build_floor_via_blender(
     out_blend: Path,
     *,
     script_only: bool = False,
+    carve_mep_grooves: bool = False,
 ) -> dict[str, object]:
     """Resolve scene JSON, pre-fuse wall/glass shells in `.venv`, and invoke `bpy_runner.py build`."""
     scene = solve_scene(load_scene(state_path))
     out_blend.parent.mkdir(parents=True, exist_ok=True)
     resolved_json = out_blend.with_suffix(".resolved.json")
     payload = scene.model_dump(mode="json")
-    wall_shells, glass_shells = build_fused_wall_data(scene)
+    wall_shells, glass_shells = build_fused_wall_data(scene, carve_mep_grooves=carve_mep_grooves)
     payload["fused_wall_shells"] = wall_shells
     payload["window_glass_shells"] = glass_shells
     from hd.blender.hardscape_prep import build_hardscape_data
@@ -236,6 +247,10 @@ def build_floor_via_blender(
 
     payload["hardscape"] = build_hardscape_data(scene)
     payload["palette_spec"] = resolve_palette_spec(scene.variant.style, state_path)
+    if scene.variant.mep is not None and (scene.variant.mep.grooves or scene.variant.mep.runs or carve_mep_grooves):
+        from hd.spatial.mep_geom import resolve_mep_geometry
+
+        payload["mep_3d"] = resolve_mep_geometry(scene).model_dump(mode="json")
     asset_mesh_count = _attach_asset_paths(payload, state_path)
     resolved_json.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 

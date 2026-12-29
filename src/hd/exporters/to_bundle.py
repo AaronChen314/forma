@@ -10,6 +10,7 @@ import stat
 from pathlib import Path
 from urllib.parse import unquote
 
+from hd.dwg.mep_svg import render_mep_layout_svg
 from hd.dwg.millwork_elevation_svg import render_millwork_elevations
 from hd.dwg.svg_renderer import render_layout_2d_svg
 from hd.exporters.bundle_html import write_portfolio_docs
@@ -24,7 +25,7 @@ _SKIP_PREFIXES = ("http://", "https://", "mailto:", "tel:", "data:", "javascript
 _ATTR_REF_RE = re.compile(r'\b(?:src|href)\s*=\s*["\']([^"\']+)["\']', re.IGNORECASE)
 _JSON_REL_RE = re.compile(r'["\'](\./[^"\'$<>\s]+?\.[A-Za-z0-9]{2,8})["\']')
 _MD_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
-_RENDER_PREFIXES = ("renders_pbr", "renders_cycles", "renders_clay", "renders_cutaway", "renders_both", "review_clay")
+_RENDER_PREFIXES = ("renders_pbr", "renders_cycles", "renders_clay", "renders_cutaway", "renders_mep", "renders_both", "review_clay")
 _IMG_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
 _MANAGED_DIRS = ("01_空间渲染与白模", "02_CAD平面与叠图校验", "03_全屋定制立面展开图", "04_3D模型与SketchUp导入", "05_面积与报价清单BOM")
 
@@ -125,7 +126,7 @@ def _collect_renders(variant_dir: Path, bundle_dir: Path) -> list[dict[str, str]
             dst = bundle_dir / "01_空间渲染与白模" / sub.name / img.relative_to(sub)
             _copy_nonempty(img, dst)
             low = f"{sub.name}/{img.name}".lower()
-            kind, badge = ("cutaway", "剖切白模") if ("cutaway" in low or "剖切" in low) else (("clay", "精细白模") if ("clay" in low or "白模" in low) else ("pbr", "PBR光追"))
+            kind, badge = ("mep", "三维水电交底") if "mep" in low else (("cutaway", "剖切白模") if ("cutaway" in low or "剖切" in low) else (("clay", "精细白模") if ("clay" in low or "白模" in low) else ("pbr", "PBR光追")))
             renders.append({"rel": f"./{dst.relative_to(bundle_dir).as_posix()}", "name": img.stem, "kind": kind, "badge": badge})
     return renders
 
@@ -173,6 +174,12 @@ def export_project_bundle(state_path: Path, bundle_dir: Path | None = None) -> d
     _copy_nonempty(layout_svg, cad_dst / "01_全屋2D平面布置图.svg")
     has_png = _copy_nonempty(variant_dir / "layout_2d.png", cad_dst / "01_全屋2D平面布置图.png") is not None
     cad_previews = [("01｜全屋 2D 平面布置图", f"./02_CAD平面与叠图校验/01_全屋2D平面布置图.{'png' if has_png else 'svg'}")]
+    mep_svg = variant_dir / "mep_layout_2d.svg"
+    if scene.variant.mep is not None and not mep_svg.is_file():
+        render_mep_layout_svg(scene, mep_svg)
+    if _copy_nonempty(mep_svg, cad_dst / "02_全屋水电开槽与管路图.svg") is not None:
+        has_mpng = _copy_nonempty(variant_dir / "mep_layout_2d.png", cad_dst / "02_全屋水电开槽与管路图.png") is not None
+        cad_previews.append(("02｜水电开槽与管路总平图", f"./02_CAD平面与叠图校验/02_全屋水电开槽与管路图.{'png' if has_mpng else 'svg'}"))
     ovl_dir = variant_dir / "overlay"
     if ovl_dir.is_dir():
         for ov in sorted(ovl_dir.iterdir()):
@@ -189,7 +196,7 @@ def export_project_bundle(state_path: Path, bundle_dir: Path | None = None) -> d
     elev_rels = [f"./03_全屋定制立面展开图/{ef.name}" for ef in sorted(elev_src.iterdir()) if ef.suffix.lower() in {".svg", ".png"} and _copy_nonempty(ef, elev_dst / ef.name)]
     rb_dst, cmd_path = _stage_models_and_skp(scene, variant_dir, exports_dir, out_bundle / "04_3D模型与SketchUp导入")
     bom_dst = out_bundle / "05_面积与报价清单BOM"
-    for bf in ("bom.csv", "bom.json", "bom_quotation.csv"):
+    for bf in ("bom.csv", "bom.json", "bom_quotation.csv", "bom_mep.csv"):
         _copy_nonempty(exports_dir / bf, bom_dst / bf)
     bom_data = json.loads((bom_dst / "bom.json").read_text(encoding="utf-8"))
 
