@@ -29,8 +29,11 @@ VALID_STAGES = {"clay", "pbr", "both", "cutaway", "diorama", "section", "inroom"
 
 
 def _asset_search_dirs(state_path: Path, sub: str) -> list[Path]:
+    import os
     base, shared = state_path.resolve().parent, Path(__file__).resolve().parents[3] / "textures_library" / sub
-    return [*(r / "assets" / sub for r in [base, *list(base.parents)[:4]]), shared]
+    env_d = [Path(e).expanduser().resolve() / sub] if (e := os.environ.get("HD_TEXTURES_LIBRARY")) else []
+    anc = [*(r / "assets" / sub for r in [base, *list(base.parents)[:4]]), *(r / "textures_library" / sub for r in [base, *list(base.parents)[:4]])]
+    return [*env_d, *anc, shared]
 
 
 def _discover_hdri_path(state_path: Path) -> str | None:

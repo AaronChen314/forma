@@ -195,10 +195,12 @@ def build_fused_wall_shells(scene: ResolvedScene, strip_mm: float = 1500.0) -> l
 
 
 def _attach_asset_paths(payload: dict[str, object], state_path: Path) -> int:
-    """Resolve `asset_glb_path` on items whose `asset_id` exists in local `assets/` or repo `assets_library/`."""
+    """Resolve `asset_glb_path` on items whose `asset_id` exists in local `assets/` or `assets_library/`."""
+    import os
     st_dir = state_path.resolve().parent
-    shared_lib = Path(__file__).resolve().parents[3] / "assets_library"
-    search_roots = [st_dir / "assets", st_dir.parent.parent / "assets", Path.cwd() / "assets", shared_lib]
+    env_lib = [Path(e).expanduser().resolve()] if (e := os.environ.get("HD_ASSETS_LIBRARY")) else []
+    anc_libs = [p / "assets_library" for p in (st_dir.parent.parent, *list(st_dir.parents)[:4], Path.cwd())]
+    search_roots = [st_dir / "assets", st_dir.parent.parent / "assets", Path.cwd() / "assets", *env_lib, *anc_libs, Path(__file__).resolve().parents[3] / "assets_library"]
     matched = 0
     for it in payload.get("items", []):  # type: ignore[attr-defined]
         aid = str(it.get("asset_id") or "").strip()

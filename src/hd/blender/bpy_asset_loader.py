@@ -6,6 +6,7 @@ ONLY imports Python stdlib, `bpy`, and `mathutils`; NEVER imports `hd` or `.venv
 from __future__ import annotations
 
 import math
+import os
 from pathlib import Path
 
 from bpy import context as _bctx  # type: ignore[import-not-found]
@@ -15,7 +16,7 @@ _TEMPLATE_CACHE: dict[str, tuple[object, float, float, float]] = {}
 _MULTIPART_CACHE: dict[str, tuple[list[tuple[str, object]], float, float, float]] = {}
 _MAT_MESH_CACHE: dict[tuple[str, str], object] = {}
 _PROJECT_ASSET_DIRS: list[Path] = []
-_SHARED_LIB_DIR = Path(__file__).resolve().parents[3] / "assets_library"
+_SHARED_LIB_DIR = Path(os.environ["HD_ASSETS_LIBRARY"]).expanduser().resolve() if os.environ.get("HD_ASSETS_LIBRARY") else (Path(__file__).resolve().parents[3] / "assets_library")
 _ORGANIC_TOKENS = (
     "sofa", "pillow", "cushion", "bed", "chair", "pouf", "bench", "plant",
     "olive", "floral", "vase", "sconce", "chandelier", "lamp", "bottle",

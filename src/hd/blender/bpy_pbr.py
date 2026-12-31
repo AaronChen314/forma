@@ -1,6 +1,6 @@
 """Pure Blender (`bpy`) 4K micro-PBR material factory, physical sheer, fire shaders & asset upgrader (stdlib + bpy only)."""
 from __future__ import annotations
-import json
+import json, os
 from pathlib import Path
 try: import bpy  # type: ignore[import-not-found]
 except ModuleNotFoundError: bpy = None  # type: ignore[assignment]
@@ -18,7 +18,7 @@ BEVEL_KEYS = {"pearl_mosaic"}
 IMPERF_KEYS = {"oak_floor", "wet_floor", "walnut", "door", "jade_marble", "warm_marble", "nero_marble", "cognac", "brass"}
 FABRIC_SHEEN_KEYS = {"sofa", "rug_pile", "rug_border", "fabric_white", "curtain"}
 SHEEN_KEYS = FABRIC_SHEEN_KEYS | {"headboard", "cognac"}
-_SHARED_TEX = Path(__file__).resolve().parents[3] / "textures_library" / "textures"
+_SHARED_TEX = (Path(os.environ["HD_TEXTURES_LIBRARY"]).expanduser().resolve() / "textures") if os.environ.get("HD_TEXTURES_LIBRARY") else (Path(__file__).resolve().parents[3] / "textures_library" / "textures")
 
 def _hex_rgba(hx: str, alpha: float = 1.0) -> tuple[float, float, float, float]:
     c = hx.lstrip("#")

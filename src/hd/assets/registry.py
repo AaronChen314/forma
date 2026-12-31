@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 from pathlib import Path
 
@@ -13,9 +14,15 @@ _ASSET_PATH_KEYS = ("normalized_glb", "normalized_blend", "preview_png", "quad_p
 
 
 def default_library_dir(repo_root: Path | None = None) -> Path:
-    """Return default cross-project verified asset library root (<repo_root>/assets_library)."""
-    root = repo_root.resolve() if repo_root is not None else Path(__file__).resolve().parents[3]
-    return root / "assets_library"
+    """Return cross-project verified asset library root (env `HD_ASSETS_LIBRARY`, cwd/ancestors, or repo root)."""
+    if repo_root is not None:
+        return repo_root.resolve() / "assets_library"
+    if env_lib := os.environ.get("HD_ASSETS_LIBRARY"):
+        return Path(env_lib).expanduser().resolve()
+    for base in (Path.cwd(), *list(Path.cwd().parents)[:3]):
+        if (cand := base / "assets_library").is_dir():
+            return cand.resolve()
+    return Path(__file__).resolve().parents[3] / "assets_library"
 
 
 def _load_index_map(index_path: Path) -> dict[str, dict[str, object]]:
