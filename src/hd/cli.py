@@ -147,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
         _emit(inspect_dwg(args.input_path, args.out_dir, gap_mm=args.gap))
         return 0
     if args.cmd == "parse-dwg":
-        res = parse_dwg_sheet(args.input_path, args.sheet, args.out_dir, gap_mm=args.gap)
+        res = parse_dwg_sheet(args.input_path, args.sheet, args.out_dir, gap_mm=args.gap, align_to_base=args.align_to_base)
         audit = res["fidelity_audit"]  # type: ignore[index]
         _emit({"ok": True, "sheet_id": res["sheet_id"], "converter_used": res["converter_used"], "converter_warning": res["converter_warning"], "anchor_raw_mm": res["anchor_raw_mm"], "layer_count": res["layer_count"], "scale_audit": audit["scale_audit"], "completeness_audit": audit["completeness_audit"], "elevation_hints": res.get("elevation_hints"), "candidates_summary_json": res.get("candidates_summary_json"), "candidates_json": res["candidates_json"], "preview_1to1_svg": res["preview_1to1_svg"], "preview_1to1_png": res["preview_1to1_png"], "annotated_svg": res["annotated_svg"], "annotated_png": res["annotated_png"]})  # type: ignore[index]
         return 0

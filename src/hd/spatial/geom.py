@@ -76,14 +76,35 @@ def item_front_vector(rot_deg: float) -> tuple[float, float]:
 
 
 def item_front_zone(item: SceneItem, clearance_mm: float) -> Polygon:
-    """Build front clearance zone polygon extending `clearance_mm` from item front."""
+    """Build front clearance zone polygon extending `clearance_mm` from item front (supports `polygon_mm`)."""
     tf = item.computed_transform
     if tf is None:
         raise ValueError(f"Item '{item.id}' has no computed_transform")
+    if item.polygon_mm and len(item.polygon_mm) >= 3:
+        base_poly = item_polygon(item)
+        fx, fy = item_front_vector(tf.rot_deg)
+        shifted = translate(base_poly, xoff=fx * clearance_mm, yoff=fy * clearance_mm)
+        zone = shifted.difference(base_poly.buffer(1.0))
+        return zone if isinstance(zone, Polygon) else zone.convex_hull.difference(base_poly.buffer(1.0))  # type: ignore[return-value]
     w, d, _ = item.size_mm
     rect = box(-w / 2.0, d / 2.0, w / 2.0, d / 2.0 + clearance_mm)
     rotated = rotate(rect, tf.rot_deg, origin=(0.0, 0.0), use_radians=False)
     return translate(rotated, xoff=tf.x_mm, yoff=tf.y_mm)
+
+
+def effective_penetration_mm(poly_a: Polygon, poly_b: Polygon, touch_tol_mm: float = 3.0) -> float:
+    """Compute true morphological overlap depth in mm (0.0 for `<= touch_tol_mm` flush contact at ANY angle)."""
+    inter = poly_a.intersection(poly_b)
+    if inter.is_empty or inter.area <= 50.0:
+        return 0.0
+    eroded_a = poly_a.buffer(-touch_tol_mm, join_style=2)
+    if eroded_a.is_empty or eroded_a.intersection(poly_b).area <= 25.0:
+        return 0.0
+    perim = max(inter.length, 1.0)
+    thin_est = 2.0 * inter.area / perim
+    ix1, iy1, ix2, iy2 = inter.bounds
+    aabb_min = min(ix2 - ix1, iy2 - iy1)
+    return round(min(aabb_min, max(touch_tol_mm, thin_est * 1.35)), 1)
 
 
 def door_swing_polygon(opening: Opening, wall: Wall, steps: int = 16) -> Polygon | None:

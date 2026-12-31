@@ -10,6 +10,7 @@ from shapely.geometry import LineString, MultiLineString, Polygon, box
 from shapely.ops import linemerge, polylabel, unary_union
 
 from hd.blender.contact_sheet import build_contact_sheets
+from hd.dwg.align import compute_sheet_to_base_shift
 from hd.dwg.cad_svg import build_layer_style_table, extract_cad_geometry, rasterize_svg_to_png
 from hd.dwg.converter import ensure_dxf
 from hd.dwg.diff_svg import render_unmodeled_diff
@@ -218,6 +219,10 @@ def render_alpha_overlay(
     layer_info = build_layer_style_table(doc)
     ax, ay = _compute_geometry_anchor(ents, doc, layer_info, (island.min_x, island.min_y))
     geom = extract_cad_geometry(ents, doc, layer_info, offset_xy=(ax, ay))
+    sdx, sdy = compute_sheet_to_base_shift(geom, base)
+    if abs(sdx) >= 1.0 or abs(sdy) >= 1.0:
+        ax, ay = ax - sdx, ay - sdy
+        geom = extract_cad_geometry(ents, doc, layer_info, offset_xy=(ax, ay))
 
     outer_poly = Polygon(base.outer_boundary)
     min_x, min_y, max_x, max_y = outer_poly.bounds

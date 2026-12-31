@@ -36,8 +36,8 @@ description: "[效果图主链路] CAD/户型图到终版效果图 10 步唯一�
 
 ## 四、四大里程碑自检门禁
 
-1. **底图门禁（Step 2）**：
-   `hd solve-check` 尺寸链闭合，DWG 输入 `_qa_overlay*.jpg` 墙柱洞口零错位。
+1. **底图与方案还原门禁（Step 2–3）**：
+   `hd solve-check` 达成 `0 errors`；DWG 底图及既有方案子图还原均须过 `hd overlay`（`--state`），核验 `_qa_overlay*.jpg` 与 `unmodeled_diff.png` 荧光对准零错位。
 2. **机位门禁（Step 5）**：
    `cameras.json` 已剔除贴墙死角（`active: false`），标出 `2~3` 个跨区 `role: "hero"` 主视角。
 3. **精模门禁（Step 9）**：

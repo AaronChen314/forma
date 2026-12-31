@@ -10,7 +10,9 @@ import ezdxf
 from ezdxf import path as ez_path
 from ezdxf.entities import DXFEntity
 
+from hd.dwg.align import compute_sheet_to_base_shift
 from hd.dwg.audit import compute_fidelity_audit
+from hd.schema import BaseShell
 from hd.dwg.beam_elev_hints import extract_elevation_and_beam_hints
 from hd.dwg.cad_svg import build_layer_style_table, compute_visible_entity_bbox, decode_cad_text, extract_cad_geometry, render_cad_svg
 from hd.dwg.converter import ensure_dxf
@@ -100,8 +102,11 @@ def parse_dwg_sheet(
     sheet_id: str,
     out_dir: Path,
     gap_mm: float = 2000.0,
+    align_to_base: Path | None = None,
 ) -> dict[str, object]:
-    """Extract clustered sheet, normalize (0,0), audit 1:1 fidelity, and emit dual SVG/PNG."""
+    """Extract clustered sheet, normalize (0,0) (or align to BaseShell), audit 1:1 fidelity, and emit SVG/PNG."""
+    if align_to_base is not None and not align_to_base.is_file():
+        raise FileNotFoundError(f"BaseShell file not found: {align_to_base}")
     out_dir.mkdir(parents=True, exist_ok=True)
     dxf_path, converter_used, conv_warning = ensure_dxf(input_path, out_dir / "_converted", out_dir / ".hd_logs")
     doc, islands = cluster_modelspace_sheets(dxf_path, gap_mm=gap_mm)
@@ -114,6 +119,10 @@ def parse_dwg_sheet(
 
     layer_info = build_layer_style_table(doc)
     ax, ay = _compute_geometry_anchor(ents, doc, layer_info, (island.min_x, island.min_y))
+    if align_to_base is not None:
+        base_m = BaseShell.model_validate_json(align_to_base.read_text(encoding="utf-8"))
+        sdx, sdy = compute_sheet_to_base_shift(extract_cad_geometry(ents, doc, layer_info, offset_xy=(ax, ay)), base_m)
+        ax, ay = ax - sdx, ay - sdy
 
     layer_acc: dict[str, dict[str, object]] = {}
     lines: list[dict[str, object]] = []

@@ -6,7 +6,7 @@ from shapely.geometry import LineString, Polygon, box
 from shapely.ops import unary_union
 
 from hd.schema import DiagnosticIssue, Opening
-from hd.spatial.geom import item_polygon, wall_polygon, wall_unit_vectors
+from hd.spatial.geom import effective_penetration_mm, item_polygon, wall_polygon, wall_unit_vectors
 from hd.spatial.solver import ResolvedScene
 
 
@@ -90,10 +90,8 @@ def check_wall_and_boundary_collisions(scene: ResolvedScene) -> list[DiagnosticI
                     op_cuts.append(LineString([p1, p2]).buffer(wall.thickness_mm / 2.0 + 5.0, cap_style=2))
             if op_cuts:
                 eff_w_poly = w_poly.difference(unary_union(op_cuts))
-            inter = it_poly.intersection(eff_w_poly)
-            if inter.area > 50.0:
-                ix1, iy1, ix2, iy2 = inter.bounds
-                depth_mm = round(min(ix2 - ix1, iy2 - iy1), 1)
+            depth_mm = effective_penetration_mm(it_poly, eff_w_poly, touch_tol_mm=3.0)
+            if depth_mm > 0.0:
                 hint = _penetration_hint(it_poly.bounds, eff_w_poly.bounds)
                 issues.append(
                     DiagnosticIssue(
@@ -106,16 +104,17 @@ def check_wall_and_boundary_collisions(scene: ResolvedScene) -> list[DiagnosticI
                         message=f"物品 '{item.id}' 与墙体 '{wall.id}' 发生穿墙碰撞（侵入约 {depth_mm}mm）",
                         fix_suggestions=[
                             f"方案A: {hint}",
-                            f"方案B: 若为贴墙摆放，确认 '{item.id}' 的 placement.wall_id 是否设为 '{wall.id}' 并检查 offset_mm",
+                            f"方案B: 若为异形/非平墙定制柜，可使用 polygon_mm 贴合墙体真实内沿轮廓",
                         ],
                     )
                 )
 
         item_top_z = (item.computed_transform.z_mm if item.computed_transform else 0.0) + float(item.size_mm[2])
+        is_millwork = item.category in {"cabinet", "wardrobe"} or item.lod200 is not None
         for obs in scene.base_shell.fixed_obstacles:
             if obs.kind == "beam" and obs.soffit_z_mm is not None and item_top_z <= float(obs.soffit_z_mm):
                 continue
-            if obs.kind == "column" and (item.symbol == "column_wrap" or "包柱" in item.name or "包圆柱" in item.name):
+            if obs.kind == "column" and ("包柱" in item.name or "包圆柱" in item.name):
                 continue
             obs_poly = box(
                 obs.center[0] - obs.width_mm / 2.0,
@@ -123,10 +122,24 @@ def check_wall_and_boundary_collisions(scene: ResolvedScene) -> list[DiagnosticI
                 obs.center[0] + obs.width_mm / 2.0,
                 obs.center[1] + obs.depth_mm / 2.0,
             )
-            inter = it_poly.intersection(obs_poly)
-            if inter.area > 50.0:
-                ix1, iy1, ix2, iy2 = inter.bounds
-                depth_mm = round(min(ix2 - ix1, iy2 - iy1), 1)
+            depth_mm = effective_penetration_mm(it_poly, obs_poly, touch_tol_mm=3.0)
+            if depth_mm > 0.0:
+                rem_cab = it_poly.difference(obs_poly)
+                # Custom cabinet notching around a protruding wall column while keeping >=35% usable body -> warning
+                if obs.kind == "column" and is_millwork and (not rem_cab.is_empty) and rem_cab.area >= it_poly.area * 0.35:
+                    issues.append(
+                        DiagnosticIssue(
+                            code="COLUMN_NOTCH_MILLWORK",
+                            severity="warning",
+                            room=rname,
+                            items=[item.id, obs.id],
+                            actual_mm=-depth_mm,
+                            required_mm=0.0,
+                            message=f"定制柜 '{item.id}' 覆盖结构柱 '{obs.id}'（咬合 {depth_mm}mm，需现场背板切口包柱或改用 polygon_mm 精确描边）",
+                            fix_suggestions=[f"推荐将 '{item.id}' 的 polygon_mm 沿柱边精确扣出凹口，或保留按切口包柱施工"],
+                        )
+                    )
+                    continue
                 hint = _penetration_hint(it_poly.bounds, obs_poly.bounds)
                 issues.append(
                     DiagnosticIssue(
@@ -139,7 +152,7 @@ def check_wall_and_boundary_collisions(scene: ResolvedScene) -> list[DiagnosticI
                         message=f"物品 '{item.id}' 与不可移动立管/梁柱 '{obs.id}' 碰撞（侵入 {depth_mm}mm）",
                         fix_suggestions=[
                             f"方案A: {hint}",
-                            f"方案B: 缩短 '{item.id}' 对应方向尺寸至少 {round(depth_mm + 20)}mm 避让 '{obs.id}'",
+                            f"方案B: 缩短 '{item.id}' 尺寸避让 '{obs.id}'，或定制柜用 polygon_mm 贴合柱边轮廓",
                         ],
                     )
                 )

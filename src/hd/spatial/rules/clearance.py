@@ -7,6 +7,7 @@ from shapely.geometry import Polygon
 from hd.schema import DiagnosticIssue, SceneItem
 from hd.spatial.geom import (
     door_swing_polygon,
+    effective_penetration_mm,
     item_front_vector,
     item_front_zone,
     item_polygon,
@@ -64,11 +65,9 @@ def check_item_overlaps(scene: ResolvedScene) -> list[DiagnosticIssue]:
             zb0 = it_b.computed_transform.z_mm if it_b.computed_transform else 0.0
             if za0 + it_a.size_mm[2] <= zb0 + 1.0 or zb0 + it_b.size_mm[2] <= za0 + 1.0:
                 continue
-            inter = pa.intersection(pb)
-            if inter.area <= 100.0:
+            overlap_mm = effective_penetration_mm(pa, pb, touch_tol_mm=3.0)
+            if overlap_mm <= 0.0:
                 continue
-            ix1, iy1, ix2, iy2 = inter.bounds
-            overlap_mm = round(min(ix2 - ix1, iy2 - iy1), 1)
             same_group = it_a.group_id is not None and it_a.group_id == it_b.group_id
             is_chair_table = (
                 (it_a.category == "chair" and it_b.category in {"table", "desk"})
@@ -178,7 +177,13 @@ def check_front_clearances(scene: ResolvedScene) -> list[DiagnosticIssue]:
         if req <= 0.0:
             continue
         assert item.computed_transform is not None
+        # Custom polygon_mm cabinets with unspecified default orientation (mode='absolute', rot_deg=0) skip guessed directional front zone
+        if item.polygon_mm and len(item.polygon_mm) >= 3 and item.placement.mode == "absolute" and abs(item.placement.rot_deg) < 1e-6 and item.min_front_clearance_mm is None:
+            continue
         zone = item_front_zone(item, req)
+        if zone.is_empty or zone.area <= 100.0:
+            continue
+        min_hit_area = min(20_000.0, max(2_500.0, zone.area * 0.08))
         it_poly = item_polys[item.id]
         fx, fy = item_front_vector(item.computed_transform.rot_deg)
         ignored = set(paired_targets.get(item.id, set()))
@@ -200,7 +205,7 @@ def check_front_clearances(scene: ResolvedScene) -> list[DiagnosticIssue]:
         worst_gap = req
         worst_id: str | None = None
         for bid, b_poly in blockers:
-            if zone.intersection(b_poly).area <= 50.0:
+            if zone.intersection(b_poly).area <= min_hit_area:
                 continue
             gap = round(it_poly.distance(b_poly), 1)
             if gap < worst_gap:

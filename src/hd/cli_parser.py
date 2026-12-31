@@ -26,6 +26,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_parse.add_argument("--sheet", required=True)
     p_parse.add_argument("-o", "--out-dir", type=Path, required=True)
     p_parse.add_argument("--gap", type=float, default=2000.0)
+    p_parse.add_argument("--align-to-base", dest="align_to_base", type=Path, default=None, help="Optional BaseShell JSON to register secondary layout sheet into identical (0,0) coordinates")
 
     p_qc = sub.add_parser("query-candidates", help="Filter normalized CAD entities in candidates.json by bbox/layer/type/text")
     p_qc.add_argument("candidates_path", type=Path)
