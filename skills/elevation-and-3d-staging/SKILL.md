@@ -1,6 +1,6 @@
 ---
 name: elevation-and-3d-staging
-description: 原始 CAD 标高/梁线自动提取（`elevation_hints`）、3D 前置层高/门窗标高与木作立面双确认门禁（`hd elevation-map`、`hd millwork-elevations`）、风格色板（`hd palettes`）与无头 Blender 渲染套件（`hd render-suite`）规范。
+description: "[工程深化专项·纯效果图流禁读] CAD 标高梁线提取、门窗与木作双立面确认门禁、色板与 Blender 渲染套件规范。"
 ---
 
 # 立面标高确认与 Blender 3D 场景渲染规范 (`elevation-and-3d-staging`)
@@ -42,10 +42,7 @@ description: 原始 CAD 标高/梁线自动提取（`elevation_hints`）、3D �
 2. **零脚本多房间白模先行与光追套件（`hd render-suite`）**：
      - 完整四阶递进法、四大照片级工程支柱与数值速查表详见 [clay-first-pbr-staging](../clay-first-pbr-staging/SKILL.md) 及 [photoreal_3d_craft.md](../clay-first-pbr-staging/photoreal_3d_craft.md)（高模 `.blend/.glb` 软装资产复用详见 [furniture-3d-assets](../furniture-3d-assets/SKILL.md)）：
        ```bash
-       # 1. 秒级体块核验（Sculta ~4s，零 GPU，适合 Stage 0/1 体块与 SU 分组导出）
-       hd clay-build variants/<v>/state.json -o variants/<v>/clay_sculta/
-
-       # 2. 室内无死角白模审片（Blender Workbench：默认首选 --stage inroom 人在屋内满屏平视 + 自动隐藏背后遮挡墙，按需补 --stage diorama 全屋大剖面/单房斜角 与 --stage section 四面正交立面）
+       # 1. 室内无死角白模审片（Blender Workbench：默认首选 --stage inroom 人在屋内满屏平视 + 自动隐藏背后遮挡墙，按需补 --stage diorama 全屋大剖面/单房斜角 与 --stage section 四面正交立面）
        hd render-suite variants/<v>/state.json --stage inroom -o variants/<v>/renders_inroom/
        hd render-suite variants/<v>/state.json --stage diorama -o variants/<v>/renders_diorama/
        hd render-suite variants/<v>/state.json --stage section -o variants/<v>/renders_sections/

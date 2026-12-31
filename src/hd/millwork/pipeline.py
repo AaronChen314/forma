@@ -28,6 +28,8 @@ def run_millwork_unit_package(
     engine: str = "auto",
 ) -> dict[str, object]:
     """Compile one standalone cabinet unit and generate its cutlist, 4-in-1 shop drawings, and Blender studio."""
+    if engine not in {"auto", "blender"}:
+        raise ValueError(f"Unsupported millwork studio engine '{engine}'; expected 'auto' or 'blender'")
     unit_dir = unit_dir.resolve()
     unit_dir.mkdir(parents=True, exist_ok=True)
     uid = spec.unit_id
@@ -78,7 +80,7 @@ def run_millwork_unit_package(
             compiled,
             unit_dir,
             textures_dir=textures_dir,
-            render_views=(engine != "sculta"),
+            render_views=True,
             samples=samples,
             script_only=script_only,
             engine=engine,

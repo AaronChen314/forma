@@ -1,0 +1,18 @@
+{
+  "profile": "render",
+  "description": "10-step CAD-to-Final-Rendering pipeline + standalone 3D asset sub-pipeline",
+  "entry_skill": "render-workflow",
+  "active_skills": [
+    "render-workflow",
+    "dwg-recognition",
+    "image-pdf-ingestion",
+    "spatial-design",
+    "interior-rules",
+    "coarse-model-staging",
+    "concept-render-ideation",
+    "refined-model-staging",
+    "final-render-refinement",
+    "asset-from-image",
+    "furniture-3d-assets"
+  ]
+}

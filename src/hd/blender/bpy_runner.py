@@ -75,21 +75,18 @@ def _extrude_shells(shells: list[dict[str, object]], name: str, mat, *, cap_mat=
 
 def _build_opening_trims(data: dict[str, object], mats: dict[str, object]) -> None:
     """Add multi-pane window mullions, gridded glass sliding partitions, and stepped door architraves."""
+    coarse = bool(data.get("coarse_mode", False))
+    arch_mat = mats["door" if coarse else "walnut"]
     wmap = {w["id"]: w for w in data.get("active_walls", [])}  # type: ignore[attr-defined]
     for op in data.get("active_openings", []):  # type: ignore[attr-defined]
         w = wmap.get(op["wall_id"])
-        if w is None:
-            continue
+        if w is None: continue
         sx, sy, ex, ey = w["start"][0], w["start"][1], w["end"][0], w["end"][1]
-        wlen = math.hypot(ex - sx, ey - sy)
-        if wlen < 1.0:
-            continue
-        ux, uy = (ex - sx) / wlen, (ey - sy) / wlen
-        rz = math.atan2(uy, ux)
+        if (wlen := math.hypot(ex - sx, ey - sy)) < 1.0: continue
+        ux, uy, rz = (ex - sx) / wlen, (ey - sy) / wlen, math.atan2(ey - sy, ex - sx)
         ow, oh, osill = op["width_mm"] / 1000.0, op["height_mm"] / 1000.0, op.get("sill_mm", 0.0) / 1000.0
         wt = max(0.06, w.get("thickness_mm", 200.0) / 1000.0)
-        cx = (sx + ux * (op["offset_mm"] + op["width_mm"] / 2.0)) / 1000.0
-        cy = (sy + uy * (op["offset_mm"] + op["width_mm"] / 2.0)) / 1000.0
+        cx, cy = (sx + ux * (op["offset_mm"] + op["width_mm"] / 2.0)) / 1000.0, (sy + uy * (op["offset_mm"] + op["width_mm"] / 2.0)) / 1000.0
         oid, kind = op["id"], op["kind"]
 
         if kind == "window":
@@ -99,15 +96,14 @@ def _build_opening_trims(data: dict[str, object], mats: dict[str, object]) -> No
             for tag, sgn in (("WinL", -1.0), ("WinR", 1.0)):
                 off = sgn * (ow / 2.0 - ft / 2.0)
                 add_prim(f"Obs_{tag}_{oid}", (cx + ux * off, cy + uy * off, osill + oh / 2.0), (ft, 0.056, oh), rz, mats["dark_metal"])
-            # Intermediate vertical window mullions every ~780mm on wide casement/panoramic windows
             n_panes = max(1, int(round(ow / 0.78)))
             for kp in range(1, n_panes):
                 off = -ow / 2.0 + kp * (ow / n_panes)
                 add_prim(f"Obs_WinMul_{kp}_{oid}", (cx + ux * off, cy + uy * off, osill + oh / 2.0), (0.028, 0.048, oh - ft), rz, mats["dark_metal"])
         elif kind == "arch":
-            add_prim(f"Obs_Head_{oid}", (cx, cy, osill + oh - 0.018), (ow, wt + 0.028, 0.036), rz, mats["walnut"])
+            add_prim(f"Obs_Head_{oid}", (cx, cy, osill + oh - 0.018), (ow, wt + 0.028, 0.036), rz, arch_mat)
             for sgn, tag in ((-1.0, "L"), (1.0, "R")):
-                add_prim(f"Obs_Jamb{tag}_{oid}", (cx + ux * sgn * (ow / 2.0 - 0.018), cy + uy * sgn * (ow / 2.0 - 0.018), osill + oh / 2.0), (0.036, wt + 0.028, oh), rz, mats["walnut"])
+                add_prim(f"Obs_Jamb{tag}_{oid}", (cx + ux * sgn * (ow / 2.0 - 0.018), cy + uy * sgn * (ow / 2.0 - 0.018), osill + oh / 2.0), (0.036, wt + 0.028, oh), rz, arch_mat)
         elif kind == "sliding_door" and ow >= 0.65:
             nx, ny, n_lf = -uy, ux, (2 if ow < 2.1 else 3)
             lw, lh = (ow - 0.056) / n_lf + 0.024, oh - 0.044
@@ -179,9 +175,9 @@ def _build_rooms_and_walls(data: dict[str, object], mats: dict[str, object]) -> 
 def run_build(resolved_json: Path, out_blend: Path) -> None:
     """Build complete multi-room floorplan .blend from pre-resolved JSON."""
     data = json.loads(resolved_json.read_text(encoding="utf-8"))
-    state_str = str(data.get("state_path") or "")
+    state_str, coarse = str(data.get("state_path") or ""), bool(data.get("coarse_mode", False))
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    reset_items_cache(resolved_json, state_str)
+    reset_items_cache(resolved_json, state_str, coarse=coarse)
     curtain_rids = {str(sp.get("room_id", "")) for sp in ((data.get("hardscape") or {}).get("curtain_spans") or [])}  # type: ignore[union-attr]
     mats, repeat_by_name = build_pbr_materials(resolved_json, state_str)
     _build_rooms_and_walls(data, mats)
@@ -189,11 +185,10 @@ def run_build(resolved_json: Path, out_blend: Path) -> None:
         sym_s, nm_s = str(item.get("symbol") or ""), str(item.get("name") or "")
         if str(item.get("room_id", "")) in curtain_rids and (sym_s in {"curtain", "sheer"} or "窗帘" in nm_s or "纱帘" in nm_s):
             continue
-        build_item_3d(item, mats)
+        build_item_3d(item, mats, coarse=coarse)
     build_mep_3d(data)
     apply_scene_world_uvs(repeat_by_name)
-    upgrade_fn = getattr(bpy_pbr, "upgrade_imported_asset_materials", None)
-    if callable(upgrade_fn):
+    if not coarse and callable(upgrade_fn := getattr(bpy_pbr, "upgrade_imported_asset_materials", None)):
         upgrade_fn(mats, resolved_json, state_str)
     organize_blend_collections_and_tags(data)
     bpy.ops.wm.save_as_mainfile(filepath=str(out_blend.resolve()))

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import ezdxf
@@ -17,6 +18,39 @@ from hd.dwg.furn_extract import extract_furniture_hints
 from hd.dwg.splitter import cluster_modelspace_sheets, entity_bounds_2d
 
 
+_DIM_TEXT_RE = re.compile(r"^(?:[+-]?\d+(?:[.,]\d+)?\s*(?:mm|cm|m)?|[\d\s.,+\-/*×~°%:()<>]+)$", re.IGNORECASE)
+_ENT_KEYS = ("lines", "polylines", "arcs", "circles", "inserts", "hatches", "texts")
+_SUM_KEYS = ("sheet_id", "title", "converter_used", "converter_warning", "anchor_raw_mm", "normalized_bounds_mm", "fidelity_audit", "elevation_hints", "layer_stats")
+
+
+def _build_candidates_summary(candidates: dict[str, object]) -> str:
+    texts, inserts, layer_stats = candidates["texts"], candidates["inserts"], candidates["layer_stats"]
+    assert isinstance(texts, list) and isinstance(inserts, list) and isinstance(layer_stats, list)
+    room_texts = [
+        {"id": t["id"], "layer": t["layer"], "text": t["text"], "pos": t["pos"]}
+        for t in texts if t.get("text") and len(str(t["text"])) <= 24 and not _DIM_TEXT_RE.fullmatch(str(t["text"]))
+    ][:80]
+    ins_groups: dict[str, dict[str, object]] = {}
+    for ins in inserts:
+        bname = str(ins["block_name"])
+        grp = ins_groups.setdefault(bname, {"block_name": bname, "count": 0, "size_mm": ins.get("size_mm")})
+        grp["count"] = int(grp["count"]) + 1
+        if grp["size_mm"] is None and ins.get("size_mm") is not None:
+            grp["size_mm"] = ins.get("size_mm")
+    ins_sum = sorted(ins_groups.values(), key=lambda g: (-int(g["count"]), str(g["block_name"])))[:40]  # type: ignore[arg-type]
+    summary: dict[str, object] = {k: candidates[k] for k in _SUM_KEYS}
+    summary.update({"entity_counts": {k: len(candidates[k]) for k in _ENT_KEYS}, "room_texts": room_texts, "insert_summary": ins_sum})  # type: ignore[arg-type]
+    out = json.dumps(summary, ensure_ascii=False, indent=2)
+    if len(out.encode("utf-8")) >= 15_000:
+        summary["room_texts"], summary["insert_summary"] = room_texts[:35], ins_sum[:20]
+        out = json.dumps(summary, ensure_ascii=False, indent=2)
+    if len(out.encode("utf-8")) >= 15_000:
+        summary["room_texts"], summary["insert_summary"] = room_texts[:15], ins_sum[:10]
+        summary["layer_stats"] = [{k: v for k, v in st.items() if k != "sample_texts"} for st in layer_stats[:25]]
+        out = json.dumps(summary, ensure_ascii=False, indent=2)
+    return out
+
+
 def _compute_geometry_anchor(
     ents: list[DXFEntity],
     doc: ezdxf.document.Drawing,
@@ -26,16 +60,10 @@ def _compute_geometry_anchor(
     """Compute bottom-left building anchor, excluding texts and oversized outer print frames."""
     items: list[tuple[DXFEntity, tuple[float, float, float, float]]] = []
     for ent in ents:
-        if ent.dxftype() in {"TEXT", "MTEXT", "DIMENSION", "LEADER"}:
-            continue
         if int(getattr(ent.dxf, "invisible", 0) or 0) != 0:
             continue
-        eb = (
-            compute_visible_entity_bbox(ent, doc, layer_info)
-            if ent.dxftype() == "INSERT"
-            else entity_bounds_2d(ent)
-        )
-        if eb is not None:
+        eb = compute_visible_entity_bbox(ent, doc, layer_info) if ent.dxftype() == "INSERT" else entity_bounds_2d(ent)
+        if eb is not None and ent.dxftype() not in {"TEXT", "MTEXT", "DIMENSION", "LEADER"}:
             items.append((ent, eb))
 
     if not items:
@@ -49,8 +77,7 @@ def _compute_geometry_anchor(
                 continue
             others = [b for j, (_, b) in enumerate(items) if j != idx]
             inside = sum(
-                1
-                for ob in others
+                1 for ob in others
                 if ob[0] >= fb[0] - 50.0 and ob[2] <= fb[2] + 50.0 and ob[1] >= fb[1] - 50.0 and ob[3] <= fb[3] + 50.0
             )
             if inside < 0.9 * len(others):
@@ -225,9 +252,7 @@ def parse_dwg_sheet(
                 })
 
     preview_svg, preview_png = render_cad_svg(geom_norm, out_dir / "preview_1to1.svg", png_width=2200)
-    annotated_svg, annotated_png = render_cad_svg(
-        geom_norm, out_dir / "annotated.svg", overlays=overlays, png_width=2200
-    )
+    annotated_svg, annotated_png = render_cad_svg(geom_norm, out_dir / "annotated.svg", overlays=overlays, png_width=2200)
 
     furniture_hints = extract_furniture_hints(inserts, polylines, circles, texts, lines=lines)
     elevation_hints = extract_elevation_and_beam_hints(ents, (ax, ay), 1.0)
@@ -242,12 +267,15 @@ def parse_dwg_sheet(
         "hatches": hatches, "texts": texts, "furniture_hints": furniture_hints, "elevation_hints": elevation_hints,
     }
     cand_path = out_dir / "candidates.json"
-    cand_path.write_text(json.dumps(candidates, ensure_ascii=False, indent=2), encoding="utf-8")
+    cand_path.write_text(json.dumps(candidates, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    summary_path = out_dir / "candidates_summary.json"
+    summary_path.write_text(_build_candidates_summary(candidates), encoding="utf-8")
 
     return {
         "ok": True, "sheet_id": sheet_id, "converter_used": converter_used, "converter_warning": conv_warning,
         "anchor_raw_mm": [round(ax, 2), round(ay, 2)], "layer_count": len(layer_stats), "layer_stats": layer_stats,
         "fidelity_audit": fidelity_audit, "elevation_hints": elevation_hints, "candidates_json": str(cand_path),
+        "candidates_summary_json": str(summary_path),
         "preview_1to1_svg": str(preview_svg), "preview_1to1_png": str(preview_png) if preview_png else None,
         "annotated_svg": str(annotated_svg), "annotated_png": str(annotated_png) if annotated_png else None,
     }

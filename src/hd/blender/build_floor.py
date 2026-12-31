@@ -71,13 +71,7 @@ def _slice_poly_to_shells(poly: Polygon, z_min_mm: float, height_mm: float, stri
             if piece.area <= 1.0:
                 continue
             for ring in _split_hole_free(piece):
-                out.append(
-                    {
-                        "z_min_mm": round(z_min_mm, 1),
-                        "height_mm": round(height_mm, 1),
-                        "outer": [[round(px, 2), round(py, 2)] for px, py in ring],
-                    }
-                )
+                out.append({"z_min_mm": round(z_min_mm, 1), "height_mm": round(height_mm, 1), "outer": [[round(px, 2), round(py, 2)] for px, py in ring]})
     return out
 
 
@@ -156,20 +150,11 @@ def build_fused_wall_data(
             cuts.append((wg.z_min_mm, wg.z_max_mm, Polygon(wg.cut_poly_2d)))
         for pk in mep_g.box_pockets:
             cuts.append((pk.z_min_mm, pk.z_max_mm, Polygon(pk.cut_poly_2d)))
-    z_breaks = sorted(
-        {
-            0.0,
-            *(round(w.height_mm, 1) for w in scene.active_walls),
-            *(round(z, 1) for z0, z1, _ in cuts for z in (z0, z1)),
-        }
-    )
+    z_breaks = sorted({0.0, *(round(w.height_mm, 1) for w in scene.active_walls), *(round(z, 1) for z0, z1, _ in cuts for z in (z0, z1))})
     ob = scene.base_shell.outer_boundary
     outer_ring = Polygon(ob).exterior if len(ob) >= 3 else None
     wall_entries = sorted(
-        [
-            (w.id, _is_exterior_wall(w, outer_ring), round(w.height_mm, 1), wall_polygon(w))
-            for w in scene.active_walls
-        ],
+        [(w.id, _is_exterior_wall(w, outer_ring), round(w.height_mm, 1), wall_polygon(w)) for w in scene.active_walls],
         key=lambda t: (0 if t[1] else 1, t[0]),
     )
     shells: list[dict[str, object]] = []
@@ -210,9 +195,10 @@ def build_fused_wall_shells(scene: ResolvedScene, strip_mm: float = 1500.0) -> l
 
 
 def _attach_asset_paths(payload: dict[str, object], state_path: Path) -> int:
-    """Resolve `asset_glb_path` on items whose `asset_id` exists in variant or project `assets/`."""
+    """Resolve `asset_glb_path` on items whose `asset_id` exists in local `assets/` or repo `assets_library/`."""
     st_dir = state_path.resolve().parent
-    search_roots = [st_dir / "assets", st_dir.parent.parent / "assets", Path.cwd() / "assets"]
+    shared_lib = Path(__file__).resolve().parents[3] / "assets_library"
+    search_roots = [st_dir / "assets", st_dir.parent.parent / "assets", Path.cwd() / "assets", shared_lib]
     matched = 0
     for it in payload.get("items", []):  # type: ignore[attr-defined]
         aid = str(it.get("asset_id") or "").strip()
@@ -233,6 +219,7 @@ def build_floor_via_blender(
     *,
     script_only: bool = False,
     carve_mep_grooves: bool = False,
+    coarse: bool = False,
 ) -> dict[str, object]:
     """Resolve scene JSON, pre-fuse wall/glass shells in `.venv`, and invoke `bpy_runner.py build`."""
     scene = solve_scene(load_scene(state_path))
@@ -240,53 +227,42 @@ def build_floor_via_blender(
     resolved_json = out_blend.with_suffix(".resolved.json")
     payload = scene.model_dump(mode="json")
     wall_shells, glass_shells = build_fused_wall_data(scene, carve_mep_grooves=carve_mep_grooves)
-    payload["fused_wall_shells"] = wall_shells
-    payload["window_glass_shells"] = glass_shells
+    payload["fused_wall_shells"], payload["window_glass_shells"] = wall_shells, glass_shells
+    payload["coarse_mode"] = bool(coarse)
     from hd.blender.hardscape_prep import build_hardscape_data
     from hd.blender.palettes import resolve_palette_spec
+    from hd.schema import StyleSpec
 
     payload["hardscape"] = build_hardscape_data(scene)
-    payload["palette_spec"] = resolve_palette_spec(scene.variant.style, state_path)
+    payload["palette_spec"] = (
+        resolve_palette_spec(StyleSpec(palette_name="neutral_studio"))
+        if coarse
+        else resolve_palette_spec(scene.variant.style, state_path)
+    )
     if scene.variant.mep is not None and (scene.variant.mep.grooves or scene.variant.mep.runs or carve_mep_grooves):
         from hd.spatial.mep_geom import resolve_mep_geometry
 
         payload["mep_3d"] = resolve_mep_geometry(scene).model_dump(mode="json")
-    asset_mesh_count = _attach_asset_paths(payload, state_path)
+    asset_mesh_count = 0 if coarse else _attach_asset_paths(payload, state_path)
     resolved_json.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
     blender_bin = find_blender_binary()
     if script_only or blender_bin is None:
         return {
-            "ok": True,
-            "blender_executed": False,
-            "blender_binary": blender_bin,
-            "resolved_scene_json": str(resolved_json),
-            "target_blend": str(out_blend),
-            "command": f"blender -b -P {BPY_RUNNER_PATH} -- build {resolved_json} {out_blend}",
+            "ok": True, "blender_executed": False, "blender_binary": blender_bin, "coarse": bool(coarse),
+            "asset_mesh_count": asset_mesh_count, "resolved_scene_json": str(resolved_json),
+            "target_blend": str(out_blend), "command": f"blender -b --factory-startup -P {BPY_RUNNER_PATH} -- build {resolved_json} {out_blend}",
         }
 
     log_dir = state_path.parent / ".hd_logs"
     log_dir.mkdir(parents=True, exist_ok=True)
-    proc = subprocess.run(
-        [blender_bin, "-b", "--python-exit-code", "1", "-P", str(BPY_RUNNER_PATH), "--", "build", str(resolved_json), str(out_blend)],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    )
-    (log_dir / "blender_build.log").write_text(
-        f"rc={proc.returncode}\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}\n",
-        encoding="utf-8",
-    )
+    cmd = [blender_bin, "-b", "--factory-startup", "--python-exit-code", "1", "-P", str(BPY_RUNNER_PATH), "--", "build", str(resolved_json), str(out_blend)]
+    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    (log_dir / "blender_build.log").write_text(f"rc={proc.returncode}\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}\n", encoding="utf-8")
     if proc.returncode != 0:
         raise RuntimeError(f"Blender build failed (rc={proc.returncode}); see {log_dir / 'blender_build.log'}")
     return {
-        "ok": True,
-        "blender_executed": True,
-        "resolved_scene_json": str(resolved_json),
-        "blend_path": str(out_blend),
-        "wall_count": len(scene.active_walls),
-        "wall_shell_pieces": len(payload["fused_wall_shells"]),
-        "item_count": len(scene.items),
-        "asset_mesh_count": asset_mesh_count,
+        "ok": True, "blender_executed": True, "coarse": bool(coarse), "resolved_scene_json": str(resolved_json),
+        "blend_path": str(out_blend), "wall_count": len(scene.active_walls),
+        "wall_shell_pieces": len(payload["fused_wall_shells"]), "item_count": len(scene.items), "asset_mesh_count": asset_mesh_count,
     }

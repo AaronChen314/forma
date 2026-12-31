@@ -8,6 +8,7 @@ import bpy_bevel  # type: ignore[import-not-found]
 from bpy_bevel import bevel_mesh_object  # type: ignore[import-not-found]
 
 DOOR_GAP_M = 0.002
+COARSE_MODE = False
 
 
 def set_no_shadow(obj) -> None:
@@ -40,6 +41,9 @@ def build_undermount_counter(part, cyl, tag: str, w: float, d: float, z_top: flo
 
 
 def _bevel_door(part, tag: str, lx: float, ly: float, lz: float, dw: float, dh: float, idx_k: int, cnt: int, *, channel_pull: bool = False, shaker: bool = False) -> None:
+    if COARSE_MODE:
+        bevel_mesh_object(part(tag, lx, ly, lz, dw, 0.018, dh, "door"), width_m=0.0022, segments=2)
+        return
     if channel_pull and dh >= 1.8:
         sgn_ch, ch_w = (1.0 if idx_k % 2 == 0 else -1.0), min(0.009, max(0.004, dw * 0.035))
         bevel_mesh_object(part(tag, lx - sgn_ch * (ch_w / 2.0), ly, lz, max(0.04, dw - ch_w), 0.018, dh, "door"), width_m=0.0022, segments=2)
@@ -72,10 +76,11 @@ def _build_wall_cabinet_3d(part, cnt: int, sym: str, w: float, d: float, h: floa
 
 def build_loose_furniture_3d(part, cyl, sub, cat: str, name_s: str, shape: str, w: float, d: float, h: float) -> None:
     """Build clean proportional residential tables, desks, islands, TVs, mirrors & pianos."""
+    wood_mk, stone_mk = ("door", "stone_sill") if COARSE_MODE else ("walnut", "jade_marble")
     if "岛" in name_s:
         part("IslToe", 0.0, 0.0, 0.042, w - 0.08, d - 0.08, 0.085, "dark_metal")
-        part("IslBody", 0.0, 0.0, 0.085 + (h - 0.121) / 2.0, w - 0.03, d - 0.03, max(0.2, h - 0.121), "walnut")
-        bevel_mesh_object(part("IslTop", 0.0, 0.0, h - 0.018, w + 0.02, d + 0.02, 0.036, "jade_marble"), width_m=0.0022, segments=2); return
+        part("IslBody", 0.0, 0.0, 0.085 + (h - 0.121) / 2.0, w - 0.03, d - 0.03, max(0.2, h - 0.121), wood_mk)
+        bevel_mesh_object(part("IslTop", 0.0, 0.0, h - 0.018, w + 0.02, d + 0.02, 0.036, stone_mk), width_m=0.0022, segments=2); return
     if cat == "desk":
         mk_d = "door" if "奶油" in name_s or "粉" in name_s else "walnut"
         bevel_mesh_object(part("DeskTop", 0.0, 0.0, h - 0.019, w, d, 0.038, mk_d), width_m=0.0022, segments=2)
@@ -272,7 +277,8 @@ def build_appliance_3d(part, name_s: str, w: float, d: float, h: float) -> None:
         for idx_k, (sgn, tag) in enumerate(((-1.0, "L"), (1.0, "R"))):
             lx_f = sgn * (dw_f / 2.0 + DOOR_GAP_M / 2.0)
             bevel_mesh_object(part(f"FridgeDoor{tag}", lx_f, d / 2 - 0.010, (fh - 0.02) / 2 + 0.018, dw_f, 0.018, fh - 0.022, "dark_metal"), width_m=0.0022, segments=2)
-            bevel_mesh_object(part(f"FridgePull{tag}", sgn * 0.022, d / 2 + 0.010, 1.08, 0.010, 0.018, 0.60, "brass"), width_m=0.0015, segments=2)
+            if not COARSE_MODE:
+                bevel_mesh_object(part(f"FridgePull{tag}", sgn * 0.022, d / 2 + 0.010, 1.08, 0.010, 0.018, 0.60, "brass"), width_m=0.0015, segments=2)
         if h > 1.98:
             part("FridgeCabBody", 0.0, -0.010, 1.90 + (h - 1.90) / 2, w, max(0.05, d - 0.020), h - 1.90, "walnut")
             for idx_k, (sgn, tag) in enumerate(((-1.0, "L"), (1.0, "R"))):

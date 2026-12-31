@@ -12,14 +12,14 @@ from shapely.ops import polylabel, unary_union
 
 from hd.assets.normalizer import find_blender_binary
 from hd.blender.auto_render import VALID_CAMERA_STYLES, compute_camera_pose, compute_room_camera_poses
-from hd.blender.presentation_shots import compute_presentation_views
 from hd.blender.build_floor import build_floor_via_blender
+from hd.blender.contact_sheet import build_contact_sheets
 from hd.blender.diorama_workbench import run_diorama_workbench_suite
+from hd.blender.hardscape_prep import build_hardscape_data
 from hd.blender.inroom_workbench import run_inroom_workbench_suite
 from hd.blender.mep_workbench import run_mep_workbench_suite
-from hd.blender.hardscape_prep import build_hardscape_data
 from hd.blender.palettes import resolve_palette_spec
-from hd.blender.sculta_floor import run_sculta_floor_clay
+from hd.blender.presentation_shots import compute_presentation_views
 from hd.spatial.geom import wall_unit_vectors
 from hd.spatial.solver import ResolvedScene, load_scene, solve_scene
 
@@ -178,12 +178,10 @@ def _collect_downlights_and_bath_features(scene: ResolvedScene, cab_lights: list
 
 
 def _collect_sconce_and_fireplace_lights_m(scene: ResolvedScene) -> tuple[list[list[float]], list[list[float]]]:
-    sconces: list[list[float]] = []
-    for it in scene.items:
-        if it.computed_transform is None or (it.category != "lighting" and "壁灯" not in it.name):
-            continue
-        tf = it.computed_transform
-        sconces.append([round(tf.x_mm / 1000.0, 4), round(tf.y_mm / 1000.0, 4), round(max(1.35, tf.z_mm / 1000.0), 4)])
+    sconces = [
+        [round(it.computed_transform.x_mm / 1000.0, 4), round(it.computed_transform.y_mm / 1000.0, 4), round(max(1.35, it.computed_transform.z_mm / 1000.0), 4)]
+        for it in scene.items if it.computed_transform is not None and (it.category == "lighting" or "壁灯" in it.name)
+    ]
     return sconces, []
 
 
@@ -208,16 +206,12 @@ def _write_suite_gallery_html(gallery_path: Path, job: dict[str, object]) -> Non
 
 
 def run_render_suite(state_path: Path, out_dir: Path, *, stage: str = "pbr", rooms: list[str] | None = None, samples: int = 32, camera_style: str = "auto", angles_per_room: int = 1, write_gallery: bool = True, script_only: bool = False, engine: str = "auto") -> dict[str, object]:
-    """Generate `render_suite_job.json`, build Sculta white-model or `scene.blend`, render views, and emit gallery."""
+    """Generate `render_suite_job.json`, build `scene.blend`, render views, emit gallery & QA contact sheets."""
     if stage not in VALID_STAGES: raise ValueError(f"Invalid render-suite stage '{stage}'; expected one of {sorted(VALID_STAGES)}")
-    if engine not in {"auto", "sculta", "blender"}: raise ValueError(f"Invalid engine '{engine}'; expected 'auto', 'sculta', or 'blender'")
-    if stage == "mep":
-        return run_mep_workbench_suite(state_path, out_dir, rooms=rooms, samples=samples, script_only=script_only)
-    if stage in {"diorama", "section", "inroom"}:
-        if engine == "sculta":
-            raise ValueError(f"Stage '{stage}' requires Blender Workbench section-clipping cameras; use engine='auto' or 'blender'")
-        return run_inroom_workbench_suite(state_path, out_dir, rooms=rooms, script_only=script_only) if stage == "inroom" else run_diorama_workbench_suite(state_path, out_dir, stage=stage, rooms=rooms, script_only=script_only)
-    if engine == "sculta" and stage not in {"clay", "cutaway"}: raise ValueError(f"Sculta engine supports early white-model stages ('clay'/'cutaway'), got stage='{stage}'; use engine='blender' for PBR")
+    if engine == "sculta": raise ValueError("Engine 'sculta' has been removed; use Blender Workbench / Cycles via engine='auto' or 'blender'")
+    if engine not in {"auto", "blender"}: raise ValueError(f"Invalid engine '{engine}'; expected 'auto' or 'blender'")
+    if stage == "mep": return run_mep_workbench_suite(state_path, out_dir, rooms=rooms, samples=samples, script_only=script_only)
+    if stage in {"diorama", "section", "inroom"}: return run_inroom_workbench_suite(state_path, out_dir, rooms=rooms, script_only=script_only) if stage == "inroom" else run_diorama_workbench_suite(state_path, out_dir, stage=stage, rooms=rooms, script_only=script_only)
     if camera_style not in VALID_CAMERA_STYLES: raise ValueError(f"Invalid camera_style '{camera_style}'; expected one of {list(VALID_CAMERA_STYLES)}")
     if not (1 <= angles_per_room <= 3): raise ValueError(f"angles_per_room must be in 1..3, got {angles_per_room}")
     if samples < 1: raise ValueError(f"samples must be >= 1, got {samples}")
@@ -280,19 +274,18 @@ def run_render_suite(state_path: Path, out_dir: Path, *, stage: str = "pbr", roo
     if gallery_path is not None: _write_suite_gallery_html(gallery_path, job)
 
     blender_bin = find_blender_binary()
-    summary: dict[str, object] = {"ok": True, "engine": engine, "blender_executed": False, "stage": stage, "camera_style": camera_style, "angles_per_room": angles_per_room, "palette_name": palette_spec["name"], "view_count": len(views), "portal_count": len(portals), "fireplace_light_count": len(fireplace_lights), "job_json": str(job_path), "gallery_html": str(gallery_path) if gallery_path else None, "output_images": expected_images}
-    if engine == "sculta":
-        _, _, sc_res = run_sculta_floor_clay(state_path, out_dir, rooms=target_rooms, include_ceilings=False, script_only=script_only)
-        return {**summary, "sculta_executed": sc_res["sculta_executed"], "floor_sculta": sc_res["floor_sculta"], "room_sculta_scripts": sc_res["room_sculta_scripts"], "glb_path": sc_res["glb_path"], "output_images": sc_res["output_images"], "commands": sc_res["commands"]}
+    summary: dict[str, object] = {"ok": True, "engine": engine, "blender_executed": False, "stage": stage, "camera_style": camera_style, "angles_per_room": angles_per_room, "palette_name": palette_spec["name"], "view_count": len(views), "portal_count": len(portals), "fireplace_light_count": len(fireplace_lights), "job_json": str(job_path), "gallery_html": str(gallery_path) if gallery_path else None, "output_images": expected_images, "qa_contact_sheets": []}
     if script_only or blender_bin is None:
         build_floor_via_blender(state_path, blend_path, script_only=True)
-        return {**summary, "command": f"blender -b {blend_path} -P {BPY_SUITE_RENDER_PATH} -- {job_path}"}
+        return {**summary, "command": f"blender -b --factory-startup {blend_path} -P {BPY_SUITE_RENDER_PATH} -- {job_path}"}
     if not blend_path.is_file() or blend_path.stat().st_mtime < state_path.stat().st_mtime:
         build_floor_via_blender(state_path, blend_path, script_only=False)
 
     log_dir = state_path.parent / ".hd_logs"
     log_dir.mkdir(parents=True, exist_ok=True)
-    proc = subprocess.run([blender_bin, "-b", "--python-exit-code", "1", str(blend_path), "-P", str(BPY_SUITE_RENDER_PATH), "--", str(job_path)], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    proc = subprocess.run([blender_bin, "-b", "--factory-startup", "--python-exit-code", "1", str(blend_path), "-P", str(BPY_SUITE_RENDER_PATH), "--", str(job_path)], capture_output=True, text=True, encoding="utf-8", errors="replace")
     (log_dir / "render_suite.log").write_text(f"rc={proc.returncode}\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}\n", encoding="utf-8")
     if proc.returncode != 0: raise RuntimeError(f"Blender render-suite failed (rc={proc.returncode}); see {log_dir / 'render_suite.log'}")
-    return {**summary, "blender_executed": True}
+    rendered = [Path(p) for p in expected_images if Path(p).is_file()]
+    qa_sheets = build_contact_sheets(rendered, out_dir)["sheets"] if rendered else []
+    return {**summary, "blender_executed": True, "qa_contact_sheets": qa_sheets}

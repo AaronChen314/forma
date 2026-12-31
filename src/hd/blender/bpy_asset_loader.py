@@ -1,4 +1,4 @@
-"""Pure Blender (`bpy`/`mathutils`) cached `.blend` + `.glb` 3D furniture & multi-part Sculta asset loader.
+"""Pure Blender (`bpy`/`mathutils`) cached `.blend` + `.glb` 3D furniture & semantic multi-part asset loader.
 
 ONLY imports Python stdlib, `bpy`, and `mathutils`; NEVER imports `hd` or `.venv` packages.
 """
@@ -23,7 +23,7 @@ _ORGANIC_TOKENS = (
 )
 _SEMANTIC_PART_PREFIXES = (
     "carcass_", "fronts_", "front_", "door_", "pull_", "hardware_",
-    "led_", "counter_", "vignette_", "shelf_", "part_", "sculta_",
+    "led_", "counter_", "vignette_", "shelf_", "part_",
 )
 
 
@@ -228,7 +228,7 @@ def _compute_inst_scale(shape: str, w: float, d: float, h: float, tw: float, td:
 def place_asset_glb(
     item: dict[str, object], px: float, py: float, pz: float, rz: float, w: float, d: float, h: float,
 ) -> bool:
-    """Place a normalized `.blend`/`.glb` (preserving multi-part Sculta sub-components when present)."""
+    """Place a normalized `.blend`/`.glb` (preserving semantic multi-part sub-components when present)."""
     raw_path = str(item.get("asset_glb_path") or "").strip()
     aid = str(item.get("asset_id") or "").strip()
     resolved = _resolve_asset_file(aid, raw_path)

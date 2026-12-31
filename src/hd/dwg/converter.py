@@ -1,13 +1,14 @@
-"""CAD DWG->DXF converter resolution (ODAFileConverter first, dwg2dxf fallback) and install hints."""
+"""CAD DWG->DXF converter resolution (ODAFileConverter first, dwg2dxf fallback) with MD5 cache."""
 
 from __future__ import annotations
 
+import hashlib
 import os
 import platform
 import shutil
 import subprocess
-from pathlib import Path
 import sys
+from pathlib import Path
 
 
 def find_oda_converter() -> str | None:
@@ -54,6 +55,46 @@ def blender_install_hint() -> str:
     return f"[Linux {arch or 'x64'}] Install Blender 4.2 LTS from {url} (or snap/apt) and ensure 'blender' is on PATH"
 
 
+def _file_md5_hex(path: Path) -> str:
+    """Compute streaming MD5 hex digest of a file without loading it all into memory."""
+    digest = hashlib.md5()
+    with path.open("rb") as fh:
+        while chunk := fh.read(65536):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _lookup_dxf_cache(md5_hex: str, tag: str, input_path: Path, work_dir: Path) -> Path | None:
+    fname = f"{md5_hex}.{tag}.dxf"
+    for cache_dir in (input_path.resolve().parent / "_cache", work_dir / "_cache"):
+        cand = cache_dir / fname
+        if cand.is_file() and cand.stat().st_size > 0:
+            return cand
+    return None
+
+
+def _write_to_cache_dir(src_dxf: Path, cache_dir: Path, fname: str) -> Path:
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    tmp_path = cache_dir / f".{fname}.{os.getpid()}.tmp"
+    dst_path = cache_dir / fname
+    try:
+        shutil.copy2(src_dxf, tmp_path)
+        os.replace(tmp_path, dst_path)
+    except OSError:
+        tmp_path.unlink(missing_ok=True)
+        raise
+    src_dxf.unlink(missing_ok=True)
+    return dst_path
+
+
+def _store_dxf_cache(src_dxf: Path, md5_hex: str, tag: str, input_path: Path, work_dir: Path) -> Path:
+    fname = f"{md5_hex}.{tag}.dxf"
+    try:
+        return _write_to_cache_dir(src_dxf, input_path.resolve().parent / "_cache", fname)
+    except OSError:
+        return _write_to_cache_dir(src_dxf, work_dir / "_cache", fname)
+
+
 def _run_oda_convert(oda_bin: str, input_path: Path, work_dir: Path, log_dir: Path | None) -> Path:
     oda_stage = work_dir / "_oda_stage"
     if oda_stage.exists():
@@ -85,7 +126,7 @@ def ensure_dxf(
     work_dir: Path,
     log_dir: Path | None = None,
 ) -> tuple[Path, str, str | None]:
-    """Return `(dxf_path, converter_used, warning)` preferring ODAFileConverter over dwg2dxf."""
+    """Return `(dxf_path, converter_used, warning)` preferring ODAFileConverter with persistent MD5 cache."""
     if not input_path.exists():
         raise FileNotFoundError(f"CAD input file not found: {input_path}")
     ext = input_path.suffix.lower()
@@ -94,23 +135,37 @@ def ensure_dxf(
     if ext != ".dwg":
         raise ValueError(f"Unsupported CAD extension '{input_path.suffix}' for {input_path}")
 
-    work_dir.mkdir(parents=True, exist_ok=True)
-
+    md5_hex = _file_md5_hex(input_path)
     oda_bin = find_oda_converter()
     if oda_bin:
-        return (_run_oda_convert(oda_bin, input_path, work_dir, log_dir), "oda", None)
+        cached = _lookup_dxf_cache(md5_hex, "oda", input_path, work_dir)
+        if cached is not None:
+            return (cached, "oda", None)
+        work_dir.mkdir(parents=True, exist_ok=True)
+        converted = _run_oda_convert(oda_bin, input_path, work_dir, log_dir)
+        return (_store_dxf_cache(converted, md5_hex, "oda", input_path, work_dir), "oda", None)
+
+    cached_oda = _lookup_dxf_cache(md5_hex, "oda", input_path, work_dir)
+    if cached_oda is not None:
+        return (cached_oda, "oda", None)
 
     dwg2dxf_bin = shutil.which("dwg2dxf")
+    libre_warn = (
+        "ODAFileConverter not found; fell back to dwg2dxf which drops AutoCAD dynamic blocks. "
+        + oda_install_hint()
+    )
+    cached_libre = _lookup_dxf_cache(md5_hex, "libredwg", input_path, work_dir)
+    if cached_libre is not None:
+        return (cached_libre, "dwg2dxf", libre_warn)
+
     if dwg2dxf_bin:
+        work_dir.mkdir(parents=True, exist_ok=True)
         out_dxf = work_dir / f"{input_path.stem}.libredwg.dxf"
         if out_dxf.exists():
             out_dxf.unlink()
         proc = subprocess.run(
             [dwg2dxf_bin, "-y", "-o", str(out_dxf), str(input_path)],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
         )
         if log_dir is not None:
             log_dir.mkdir(parents=True, exist_ok=True)
@@ -119,12 +174,8 @@ def ensure_dxf(
                 f"rc={proc.returncode}\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}\n",
                 encoding="utf-8",
             )
-        if proc.returncode == 0 and out_dxf.exists():
-            warn = (
-                "ODAFileConverter not found; fell back to dwg2dxf which drops AutoCAD dynamic blocks. "
-                + oda_install_hint()
-            )
-            return (out_dxf, "dwg2dxf", warn)
+        if proc.returncode == 0 and out_dxf.exists() and out_dxf.stat().st_size > 0:
+            return (_store_dxf_cache(out_dxf, md5_hex, "libredwg", input_path, work_dir), "dwg2dxf", libre_warn)
         raise RuntimeError(f"dwg2dxf failed on {input_path} (rc={proc.returncode}): {proc.stderr.strip()}")
 
     raise RuntimeError(

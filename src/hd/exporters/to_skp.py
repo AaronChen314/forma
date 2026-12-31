@@ -1,4 +1,4 @@
-"""SketchUp bridge exporter: 4-level grouped Blender PBR DAE+GLB or fast Sculta white-model DAE+GLB + Ruby."""
+"""SketchUp bridge exporter: 4-level grouped Blender PBR DAE+GLB or pure-Python white-model DAE + Ruby."""
 
 from __future__ import annotations
 
@@ -10,8 +10,7 @@ from pathlib import Path
 
 from hd.assets.normalizer import find_blender_binary
 from hd.blender.build_floor import build_floor_via_blender
-from hd.blender.sculta_floor import run_sculta_floor_clay
-from hd.exporters.sculta_dae import export_clay_dae_and_hierarchy
+from hd.exporters.clay_dae import export_clay_dae_and_hierarchy
 from hd.exporters.skp_ruby import DESIGNER_SKP_LAYERS, write_skp_ruby_bridge
 from hd.spatial.solver import ResolvedScene
 
@@ -73,9 +72,9 @@ def export_skp_bridge(
     open_skp: bool = False,
     engine: str = "auto",
 ) -> dict[str, object]:
-    """Export 4-level grouped .dae/.glb (Blender PBR or fast Sculta architectural clay) + SketchUp Ruby bridge."""
-    if engine not in {"auto", "sculta", "blender"}:
-        raise ValueError(f"Unsupported SKP export engine '{engine}'; expected 'auto', 'sculta', or 'blender'")
+    """Export 4-level grouped .dae/.glb (Blender PBR or pure-Python architectural clay) + SketchUp Ruby bridge."""
+    if engine not in {"auto", "blender"}:
+        raise ValueError(f"Unsupported SKP export engine '{engine}'; expected 'auto' or 'blender'")
     out_dir.mkdir(parents=True, exist_ok=True)
     vid = scene.variant.variant_id
     dae_path = out_dir / f"{vid}_model.dae"
@@ -87,10 +86,8 @@ def export_skp_bridge(
     millwork_ids = [it.id for it in scene.items if it.category in {"wardrobe", "cabinet"} or it.lod200 is not None or it.symbol in _MILLWORK_SYMS]
     decor_ids = [it.id for it in scene.items if it.symbol in {"curtain", "sheer"}]
 
-    use_blender = (engine != "sculta") and prefer_blender
-    blender_bin = find_blender_binary() if use_blender else None
+    blender_bin = find_blender_binary() if prefer_blender else None
     full_3d = False
-    sculta_info: dict[str, object] | None = None
 
     if blender_bin is not None:
         blend_path = out_dir / "scene.blend"
@@ -111,13 +108,8 @@ def export_skp_bridge(
         comp_count = dae_path.read_text(encoding="utf-8").count("<instance_geometry ")
         engine_used = "blender"
     else:
-        _, clay_parts, sculta_info = run_sculta_floor_clay(
-            scene.state_path, out_dir, include_ceilings=True, script_only=(engine != "sculta"),
-        )
-        comp_count = export_clay_dae_and_hierarchy(scene, dae_path, hier_path, parts=clay_parts, include_ceilings=True)
-        if sculta_info.get("sculta_executed") and Path(str(sculta_info["glb_path"])).is_file():
-            glb_path = Path(str(sculta_info["glb_path"]))
-        engine_used = "sculta"
+        comp_count = export_clay_dae_and_hierarchy(scene, dae_path, hier_path, include_ceilings=True)
+        engine_used = "clay_dae"
 
     cam_cnt = write_skp_ruby_bridge(scene, dae_path, hier_path, skp_path, rb_path, millwork_ids, decor_ids)
     skp_bin = find_sketchup_binary()
@@ -126,7 +118,6 @@ def export_skp_bridge(
         "engine_used": engine_used,
         "dae_path": str(dae_path),
         "glb_path": str(glb_path) if glb_path.exists() else None,
-        "floor_sculta": sculta_info["floor_sculta"] if sculta_info else None,
         "hierarchy_json": str(hier_path),
         "skp_ruby_bridge": str(rb_path),
         "target_skp_path": str(skp_path),

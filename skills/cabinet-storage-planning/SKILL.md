@@ -1,6 +1,6 @@
 ---
 name: cabinet-storage-planning
-description: 全屋定制柜体内部收纳空间规划、外立面门扇严格等分、房间动线定仓位、地域气候适配（北方防尘重冬装/江浙沪梅雨除湿/华南回南天防霉）与人群生命周期（儿童成长排孔/适老护腰免蹲）正向设计规范。作为立面分舱（`lod200.bays`）与拆板深化（`custom-millwork-design` / `millwork-studio`）前的场景自适应可选加分项使用。
+description: "[工程深化专项·纯效果图流禁读] 定制柜内部收纳分仓、外立面门扇严格等分、动线仓位与地域/人群适配正向规划规范。"
 ---
 
 # 全屋定制柜体收纳空间规划、动线等分与地域适配规范 (`cabinet-storage-planning`)

@@ -1,6 +1,6 @@
 ---
 name: presentation-shot-camera
-description: 室内设计师客户汇报级 3D 分镜与机位摄影规范（大场景严格水平正视角 + 小局部 45° 长焦浅景深微距特写）。在需要为客户汇报生成专业效果图分镜、摆脱“漫游随机截图感”、调校退墙近裁切 `clip_start` 与物理浅景深 `DOF`、或运行 `hd render-suite --camera-style presentation` 时使用。
+description: "[工程深化专项·纯效果图流禁读] 客户汇报级 3D 分镜摄影规范（大场景水平正视角 + 45° 长焦浅景深微距特写）。"
 ---
 
 # 室内设计师汇报级 3D 分镜与机位摄影规范 (`presentation-shot-camera`)

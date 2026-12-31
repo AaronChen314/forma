@@ -1,6 +1,6 @@
 ---
 name: sketchup-export-preview
-description: 全屋工程交付包编译（5 图联排标准施工 CAD `<variant>_5sheets.dwg`、6 大设计师图层 SketchUp 模型 + 语义材质去重 + 本机自动唤起、报价级算量清单 `bom_quotation.csv`、上海三档硬装·主材·全屋定制报价工作台 `hd quote`）与 `hd bundle` 零断链打包规范。
+description: "[工程深化专项·纯效果图流禁读] 五图联排施工 CAD、六图层 SketchUp 模型导出、三档报价与零断链打包规范。"
 ---
 
 # 全套施工交付导出、上海三档全案报价、SketchUp 六图层漫游与零断链打包规范 (`sketchup-export-preview`)
@@ -21,9 +21,8 @@ hd quote variants/<variant_id>/state.json [--profile <quote_profile.json>] [--ra
 # 或随 hd export 逗号组合同步导出报价套件至 <exports_dir>/quotation/
 hd export variants/<variant_id>/state.json --format dwg,skp,bom,quote --open-skp -o variants/<variant_id>/exports/
 
-# 仅导出 SketchUp 并自动打开客户端预览（前期白模速出可加 --engine sculta 零 Blender 秒出 4 级分组 .dae/.glb/.rb）
+# 仅导出 SketchUp 并自动打开客户端预览
 hd export variants/<variant_id>/state.json --format skp --open-skp -o variants/<variant_id>/exports/
-hd export variants/<variant_id>/state.json --format skp --engine sculta -o variants/<variant_id>/exports_clay/
 
 # 收尾归集零断链自包含成品交付包（亦支持 --verify-only <bundle_dir> 独立复检）
 hd bundle variants/<variant_id>/state.json -o variants/<variant_id>/bundle/

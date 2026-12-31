@@ -14,7 +14,7 @@ PBR_MAT_SPECS: list[tuple[str, str, str, float, float, float, float, str, float,
     ("metal", "HardwareMetal", "#3A3633", 0.24, 0.88, 1.0, 0.0, "", 0.6, 0.0), ("dark_metal", "DarkBronze", "#241E1B", 0.24, 0.86, 1.0, 0.0, "", 0.6, 0.0), ("stone_sill", "TravertineSill", "#EBE4D8", 0.22, 0.0, 1.0, 0.0, "roman_travertine", 1.60, 0.20), ("curtain", "LinenDrapes", "#E3DDD2", 0.86, 0.0, 1.0, 0.0, "linen_voile", 0.58, 0.58), ("sheer", "IvorySheer", "#FAF6EE", 0.52, 0.0, 0.32, 0.0, "linen_voile", 0.42, 0.55),
 ]
 COAT_SPECS: dict[str, tuple[float, float]] = {"jade_marble": (0.92, 0.028), "warm_marble": (0.92, 0.028), "nero_marble": (0.92, 0.028), "pearl_mosaic": (0.95, 0.032), "ceramic": (0.92, 0.028), "wet_floor": (0.42, 0.12), "stone_sill": (0.42, 0.12), "door": (0.36, 0.15), "walnut": (0.36, 0.15), "oak_floor": (0.24, 0.24), "cognac": (0.28, 0.28)}
-BEVEL_KEYS = {"obstacle", "door", "walnut", "oak_floor", "wet_floor", "jade_marble", "warm_marble", "nero_marble", "pearl_mosaic", "stone_sill", "ceramic", "brass", "metal", "dark_metal"}
+BEVEL_KEYS = {"pearl_mosaic"}
 IMPERF_KEYS = {"oak_floor", "wet_floor", "walnut", "door", "jade_marble", "warm_marble", "nero_marble", "cognac", "brass"}
 FABRIC_SHEEN_KEYS = {"sofa", "rug_pile", "rug_border", "fabric_white", "curtain"}
 SHEEN_KEYS = FABRIC_SHEEN_KEYS | {"headboard", "cognac"}
@@ -69,7 +69,7 @@ def _mix_shaders(nt, fac, s1, s2):
     nt.links.new(s1, mx.inputs[1]); nt.links.new(s2, mx.inputs[2])
     return mx.outputs["Shader"]
 def _attach_bevel(nt, nor_sock, radius: float):
-    bev = nt.nodes.new("ShaderNodeBevel"); bev.samples, bev.inputs["Radius"].default_value = 4, radius
+    bev = nt.nodes.new("ShaderNodeBevel"); bev.samples, bev.inputs["Radius"].default_value = 2, radius
     if nor_sock is not None: nt.links.new(nor_sock, bev.inputs["Normal"])
     return bev.outputs["Normal"]
 def find_textures_dir(resolved_json: Path, state_path_str: str | None = None) -> Path | None:
@@ -161,7 +161,7 @@ def build_pbr_materials(resolved_json: Path, state_path_str: str | None = None) 
             bsdf.inputs["Base Color"].default_value, bsdf.inputs["Roughness"].default_value, bsdf.inputs["Metallic"].default_value = rgba, rough, met
             if alpha < 1.0 and "Alpha" in bsdf.inputs: bsdf.inputs["Alpha"].default_value = alpha
             if stem and (tex_p := _resolve_tex(tex_dir, f"{stem}.jpg")) is not None:
-                tc = nt.nodes.new("ShaderNodeTexCoord"); ti = _tex_node(nt, img_cache, tex_p, tc.outputs["UV"]); ti.label = "BaseColorTex"
+                tc = nt.nodes.new("ShaderNodeTexCoord"); ti = _tex_node(nt, img_cache, tex_p, tc.outputs["UV"]); ti.label = "BaseColorTex"; nt.nodes.active = ti
                 if key in {"door", "headboard", "rug_border"} or hx.strip().upper() != base_hx.strip().upper() or "tint" in ovr:
                     _mix_rgba(nt, ti.outputs["Color"], rgba, float(ovr.get("tint", 0.68)), bsdf.inputs["Base Color"])
                 else: nt.links.new(ti.outputs["Color"], bsdf.inputs["Base Color"])

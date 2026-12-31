@@ -1,6 +1,6 @@
 ---
 name: homedesign-master
-description: 全平层及复式家装设计标准作业流、Skills 与 `hd schema` 渐进式按需加载路由总纲。在收到户型图（DWG/DXF/图片/PDF）、改造需求、参考美图风格泛化、白模先行 3D 渲染、木作深化、全案报价或零断链交付任务时作为唯一薄入口首先阅读。
+description: "[全案工程路由] 全案家装工程（含暖通水电、木作拆板、报价与施工图交付）渐进式按需加载路由总纲。"
 ---
 
 # 全平层家装设计标准作业流与渐进式路由总纲 (`homedesign-master`)
@@ -50,7 +50,7 @@ description: 全平层及复式家装设计标准作业流、Skills 与 `hd sche
    - 阅读 [plans-examiner](../plans-examiner/SKILL.md)，唤起不继承设计上下文的独立只读审图子 Agent 盲审放行（`PASS`）后再进入 3D 阶段。
 
 6. **中性白模先行 + 参考美图七通道真换血 / 物理光追审片（门禁四）**
-   - **先锁零偏见白模骨架**：默认设置 `"palette_name": "neutral_studio"`，先用 `hd clay-build`（~4s）与 `hd render-suite variants/<v>/state.json --stage inroom`（按需补 `diorama` / `section`）核查全屋硬装体块与收口，在会话中直接以 Markdown 表格列出可点击 `file://` 原图链接；
+   - **先锁零偏见白模骨架**：默认设置 `"palette_name": "neutral_studio"`，先用 `hd render-suite variants/<v>/state.json --stage inroom`（按需补 `diorama` / `section`）核查全屋硬装体块与收口，在会话中直接以 Markdown 表格列出可点击 `file://` 原图链接；
    - **分流执行视觉与风格深化**（严禁同款样板间只改 RGB 染色）：
      - **有小红书/Pinterest 参考美图或做多风格概念发散**：阅读 [reference-style-generalization](../reference-style-generalization/SKILL.md)，按**构造骨相 × 七通道材质（`hd schema style_channels`）× 软装器型**三维解构，以白模为空间透视强约束做实景级上画泛化，或编写项目级自由 `bpy` 造型脚本（配 `scripts/check_blend_geometry.py` 极轻越界/叠面底线体检）；
      - **标准全屋 Cycles 光追交付**：阅读 [clay-first-pbr-staging](../clay-first-pbr-staging/SKILL.md)（及汇报分镜 [presentation-shot-camera](../presentation-shot-camera/SKILL.md)），配置 `<project>/assets/palettes/<style>.json` 七通道材质后运行 `hd render-suite --stage pbr [--samples 64]` 并逐张目视审片。

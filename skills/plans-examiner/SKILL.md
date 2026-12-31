@@ -1,6 +1,6 @@
 ---
 name: plans-examiner
-description: 独立盲审员（Blind Plans Examiner）审图规范。在 `hd solve-check` 归零后、进入 PBR 光追成片或施工图导出前，以全新只读上下文对照中国国标（GB 50096 / GB 50327 / GB 51348 / GB 55009 / GB 50242 / GB 50015）与现场可施工性执行对抗式盲审，专抓几何规则查不出的“最后 3%”缺陷并输出 PASS/REJECT 裁决。
+description: "[工程深化专项·纯效果图流禁读] 独立只读盲审员审图规范，对照住宅与机电国标排查可施工性缺陷并输出 PASS/REJECT。"
 ---
 
 # 独立盲审员规范 (`plans-examiner`)

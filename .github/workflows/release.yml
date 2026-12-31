@@ -43,6 +43,9 @@ jobs:
       - name: Run architecture guard
         run: uv run python scripts/arch_guard.py
 
+      - name: Run skill guard
+        run: uv run python scripts/skill_guard.py
+
       - name: Run test suite
         run: |
           # Exclude tests requiring gitignored local workspaces/assets (projects/, assets_library/, textures_library/)

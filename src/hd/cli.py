@@ -13,25 +13,27 @@ from hd.assets.normalizer import find_blender_binary, parse_size_mm, prep_asset
 from hd.assets.registry import register_verified_asset, search_verified_library, use_verified_asset
 from hd.blender.auto_render import render_blend_view
 from hd.blender.build_floor import build_floor_via_blender
+from hd.blender.contact_sheet import build_contact_sheets
 from hd.blender.palettes import list_palettes
 from hd.blender.render_suite import run_render_suite
+from hd.blender.shot_suite import run_shot_suite
 from hd.cli_parser import build_parser as _build_parser
 from hd.dwg.converter import blender_install_hint, find_oda_converter, oda_install_hint
 from hd.dwg.elevation_svg import render_elevation_map
 from hd.dwg.millwork_elevation_svg import render_millwork_elevations
 from hd.dwg.overlay import render_alpha_overlay
 from hd.dwg.parser import parse_dwg_sheet
+from hd.dwg.query_candidates import parse_bbox_mm, query_candidates
 from hd.dwg.splitter import inspect_dwg
-from hd.exporters.sculta_dae import build_floor_clay_workbench
 from hd.exporters.to_bom import export_bom
 from hd.exporters.to_bundle import export_project_bundle, verify_bundle_integrity
 from hd.exporters.to_dwg import export_layered_dxf
 from hd.exporters.to_skp import export_skp_bridge, find_sketchup_binary
 from hd.ingest.prep import prep_non_cad_input
 from hd.millwork.pipeline import run_millwork_studio
-from hd.millwork.sculta_studio import find_sculta_binary, sculta_install_hint
 from hd.quotation.engine import run_shanghai_quotation
 from hd.schema_inspect import inspect_schema_topic
+from hd.spatial.batch_patch import batch_patch_items
 from hd.spatial.room_slice import inspect_room_slice, patch_scene_item
 from hd.spatial.solver import load_scene, solve_scene
 from hd.spatial.validator import run_solve_check
@@ -48,17 +50,15 @@ def _emit(payload: dict[str, object]) -> None:
 def _cmd_doctor() -> int:
     deps = {pkg: (importlib.util.find_spec(pkg) is not None) for pkg in ("pydantic", "shapely", "ezdxf")}
     opt_ingest = {pkg: (importlib.util.find_spec(pkg) is not None) for pkg in ("PIL", "fitz")}
-    oda_bin, blender_bin, sculta_bin = find_oda_converter(), find_blender_binary(), find_sculta_binary()
+    oda_bin, blender_bin = find_oda_converter(), find_blender_binary()
     hints: dict[str, str] = {}
     if oda_bin is None:
         hints["oda_converter"] = oda_install_hint()
     if blender_bin is None:
         hints["blender"] = blender_install_hint()
-    if sculta_bin is None:
-        hints["sculta"] = sculta_install_hint()
     payload: dict[str, object] = {
         "ok": all(deps.values()), "python": sys.version.split()[0], "packages": deps, "optional_ingest": opt_ingest,
-        "binaries": {"oda_converter": oda_bin, "dwg2dxf": shutil.which("dwg2dxf"), "rsvg_convert": shutil.which("rsvg-convert"), "blender": blender_bin, "sculta": sculta_bin, "sketchup": find_sketchup_binary()},
+        "binaries": {"oda_converter": oda_bin, "dwg2dxf": shutil.which("dwg2dxf"), "rsvg_convert": shutil.which("rsvg-convert"), "blender": blender_bin, "sketchup": find_sketchup_binary()},
         "install_hints": hints,
     }
     _emit(payload)
@@ -73,22 +73,67 @@ def _bundled_kit_root() -> Path | None:
     return None
 
 
-def _cmd_init(project_dir: Path) -> int:
+def _cmd_init(project_dir: Path, *, profile: str = "full") -> int:
     for sub in ("inputs", "base", "variants/v1_default/exports", "assets", ".hd_logs"):
         (project_dir / sub).mkdir(parents=True, exist_ok=True)
     copied: list[str] = []
+    ign = shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store")
     if (kit_root := _bundled_kit_root()) is not None:
         for name in ("skills", "scripts", "AGENTS.md"):
             src, dst = kit_root / name, project_dir / name
             if not src.exists() or src.resolve() == dst.resolve():
                 continue
-            if src.is_dir():
-                shutil.copytree(src, dst, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store"))
+            if name == "skills" and profile == "render":
+                prof_fp = src / "profiles" / "render_workflow.json"
+                if not prof_fp.is_file():
+                    raise FileNotFoundError(f"Render skill profile manifest missing: {prof_fp}")
+                prof_doc = json.loads(prof_fp.read_text(encoding="utf-8"))
+                (dst / "profiles").mkdir(parents=True, exist_ok=True)
+                shutil.copy2(prof_fp, dst / "profiles" / "render_workflow.json")
+                for sname in prof_doc.get("active_skills", []):
+                    s_src = src / str(sname)
+                    if not s_src.is_dir():
+                        raise FileNotFoundError(f"Active skill '{sname}' in render profile not found at {s_src}")
+                    shutil.copytree(s_src, dst / str(sname), dirs_exist_ok=True, ignore=ign)
+            elif src.is_dir():
+                shutil.copytree(src, dst, dirs_exist_ok=True, ignore=ign)
             else:
                 shutil.copy2(src, dst)
             copied.append(name)
-    _emit({"ok": True, "project_dir": str(project_dir.resolve()), "created": ["inputs", "base", "variants/v1_default", "assets"], "bundled_copied": copied})
+    _emit({"ok": True, "project_dir": str(project_dir.resolve()), "profile": profile, "created": ["inputs", "base", "variants/v1_default", "assets"], "bundled_copied": copied})
     return 0
+
+
+def _parse_int_pair(raw: str, label: str) -> tuple[int, int]:
+    parts = [p.strip() for p in raw.split(",")]
+    if len(parts) != 2:
+        raise ValueError(f"Expected 'A,B' integer pair for {label}, got '{raw}'")
+    return (int(parts[0]), int(parts[1]))
+
+
+def _run_batch_patch_cli(args) -> int:
+    ops: list[dict[str, object]] = []
+    style_patch: dict[str, object] | None = json.loads(args.style_json) if args.style_json else None
+    if args.ops_file is not None:
+        if not args.ops_file.is_file():
+            raise FileNotFoundError(f"Batch-patch file not found: {args.ops_file}")
+        doc = json.loads(args.ops_file.read_text(encoding="utf-8"))
+        if isinstance(doc, list):
+            ops.extend(doc)
+        elif isinstance(doc, dict):
+            ops.extend(doc.get("ops") or doc.get("patches") or [])
+            if isinstance(doc.get("style"), dict) and style_patch is None:
+                style_patch = doc["style"]
+        else:
+            raise ValueError(f"Expected JSON list or object in {args.ops_file}")
+    if args.ops_json is not None:
+        parsed = json.loads(args.ops_json)
+        if not isinstance(parsed, list):
+            raise ValueError("--patches / --ops must be a JSON array of operation objects")
+        ops.extend(parsed)
+    res = batch_patch_items(args.state_path, ops, style_patch=style_patch, fast=args.fast)
+    _emit(res)
+    return 0 if res["ok"] else 1
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -97,14 +142,20 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "doctor":
         return _cmd_doctor()
     if args.cmd == "init":
-        return _cmd_init(args.project_dir)
+        return _cmd_init(args.project_dir, profile=args.profile)
     if args.cmd == "inspect-dwg":
         _emit(inspect_dwg(args.input_path, args.out_dir, gap_mm=args.gap))
         return 0
     if args.cmd == "parse-dwg":
         res = parse_dwg_sheet(args.input_path, args.sheet, args.out_dir, gap_mm=args.gap)
         audit = res["fidelity_audit"]  # type: ignore[index]
-        _emit({"ok": True, "sheet_id": res["sheet_id"], "converter_used": res["converter_used"], "converter_warning": res["converter_warning"], "anchor_raw_mm": res["anchor_raw_mm"], "layer_count": res["layer_count"], "scale_audit": audit["scale_audit"], "completeness_audit": audit["completeness_audit"], "elevation_hints": res.get("elevation_hints"), "candidates_json": res["candidates_json"], "preview_1to1_svg": res["preview_1to1_svg"], "preview_1to1_png": res["preview_1to1_png"], "annotated_svg": res["annotated_svg"], "annotated_png": res["annotated_png"]})  # type: ignore[index]
+        _emit({"ok": True, "sheet_id": res["sheet_id"], "converter_used": res["converter_used"], "converter_warning": res["converter_warning"], "anchor_raw_mm": res["anchor_raw_mm"], "layer_count": res["layer_count"], "scale_audit": audit["scale_audit"], "completeness_audit": audit["completeness_audit"], "elevation_hints": res.get("elevation_hints"), "candidates_summary_json": res.get("candidates_summary_json"), "candidates_json": res["candidates_json"], "preview_1to1_svg": res["preview_1to1_svg"], "preview_1to1_png": res["preview_1to1_png"], "annotated_svg": res["annotated_svg"], "annotated_png": res["annotated_png"]})  # type: ignore[index]
+        return 0
+    if args.cmd == "query-candidates":
+        bbox = parse_bbox_mm(args.bbox) if args.bbox else None
+        layers = [s.strip() for s in args.layers.split(",") if s.strip()] if args.layers else None
+        types = [s.strip() for s in args.types.split(",") if s.strip()] if args.types else None
+        _emit(query_candidates(args.candidates_path, bbox=bbox, layers=layers, types=types, text_contains=args.text_contains, limit=args.limit))
         return 0
     if args.cmd == "overlay":
         _emit(render_alpha_overlay(args.input_path, args.sheet, args.base, args.out_dir, state_path=args.state, gap_mm=args.gap))
@@ -127,16 +178,21 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "asset-prep":
         _emit(prep_asset(args.source_path, args.asset_id, parse_size_mm(args.size), args.out_dir, args.align_front, preserve_xy_aspect=args.preserve_xy_aspect))
         return 0
-    if args.cmd == "clay-build":
-        out_dir = args.out_dir or (args.input_path.parent / "clay_3d")
-        rooms = [r.strip() for r in args.rooms.split(",") if r.strip()] if args.rooms else None
-        _emit(build_floor_clay_workbench(args.input_path, out_dir, rooms=rooms, include_ceilings=(not args.no_ceilings), open_skp=args.open_skp, script_only=args.script_only))
-        return 0
     if args.cmd == "blender-build":
-        _emit(build_floor_via_blender(args.state_path, args.out_blend, script_only=args.script_only))
+        _emit(build_floor_via_blender(args.state_path, args.out_blend, script_only=args.script_only, coarse=args.coarse))
         return 0
     if args.cmd == "blender-render":
         _emit(render_blend_view(args.blend_path, args.resolved, args.view, args.mode, args.out_image, script_only=args.script_only, angle=args.angle))
+        return 0
+    if args.cmd == "shot-suite":
+        rooms = [r.strip() for r in args.rooms.split(",") if r.strip()] if args.rooms else None
+        _emit(run_shot_suite(args.target_path, args.out_dir, mode=args.mode, cameras_path=args.cameras_path, save_cameras_path=args.save_cameras_path, rooms=rooms, samples=args.samples, script_only=args.script_only))
+        return 0
+    if args.cmd == "contact-sheet":
+        out_dir, prefix = args.out_path, args.prefix
+        if out_dir is not None and out_dir.suffix.lower() in {".jpg", ".jpeg", ".png", ".svg"}:
+            prefix, out_dir = out_dir.stem, out_dir.parent
+        _emit(build_contact_sheets(args.input_path, out_dir, grid=_parse_int_pair(args.grid, "--grid"), size=_parse_int_pair(args.size, "--size"), prefix=prefix, quality=args.quality))
         return 0
     if args.cmd == "export":
         scene, out_dir = solve_scene(load_scene(args.state_path)), args.out_dir or (args.state_path.parent / "exports")
@@ -159,6 +215,8 @@ def main(argv: list[str] | None = None) -> int:
         res = patch_scene_item(args.state_path, args.item_id, json.loads(args.patch_json))
         _emit(res)
         return 0 if res["ok"] else 1
+    if args.cmd == "batch-patch":
+        return _run_batch_patch_cli(args)
     if args.cmd == "millwork-elevations":
         scene = solve_scene(load_scene(args.state_path))
         out_dir = args.out_dir or (args.state_path.parent / "elevations")

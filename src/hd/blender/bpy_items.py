@@ -13,11 +13,18 @@ from bpy_asset_loader import place_asset_glb, place_sub_asset, reset_asset_cache
 from bpy_bays import build_seating_and_bed_3d, build_stacked_bays_cabinet_3d  # type: ignore[import-not-found]
 import bpy_bevel  # type: ignore[import-not-found]
 from bpy_bevel import bevel_mesh_object  # type: ignore[import-not-found]
+import bpy_millwork  # type: ignore[import-not-found]
 from bpy_millwork import DOOR_GAP_M, _bevel_door, build_appliance_3d, build_cabinet_3d, build_loose_furniture_3d, build_shower_3d, build_undermount_counter, set_no_shadow  # type: ignore[import-not-found]
 
+_COARSE_MODE = False
+_COARSE_MAT_REMAP = {"jade_marble": "stone_sill", "jade_lit": "stone_sill", "warm_marble": "stone_sill", "walnut": "door", "cognac": "door", "brass": "dark_metal"}
 
-def reset_items_cache(resolved_json=None, state_path_str: str | None = None) -> None:
-    reset_asset_cache(resolved_json, state_path_str)
+
+def reset_items_cache(resolved_json=None, state_path_str: str | None = None, *, coarse: bool = False) -> None:
+    global _COARSE_MODE
+    _COARSE_MODE = bool(coarse)
+    bpy_millwork.COARSE_MODE = _COARSE_MODE
+    reset_asset_cache(None if _COARSE_MODE else resolved_json, None if _COARSE_MODE else state_path_str)
 
 
 def _extrude_world_poly(name: str, pts_mm: list[list[float]], z0_m: float, h_m: float, mat):
@@ -93,13 +100,10 @@ def add_cutout_slab(name: str, loc: tuple[float, float, float], rot_z: float, w:
     ext = bmesh.ops.extrude_face_region(bm, geom=faces)
     bmesh.ops.translate(bm, verts=[g for g in ext["geom"] if isinstance(g, bmesh.types.BMVert)], vec=(0.0, 0.0, top_t))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    mesh = bpy.data.meshes.new(name)
-    bm.to_mesh(mesh)
-    bm.free()
+    mesh = bpy.data.meshes.new(name); bm.to_mesh(mesh); bm.free()
     obj = bpy.data.objects.new(name, mesh)
     obj.location, obj.rotation_euler = loc, (0.0, 0.0, rot_z)
-    if mat is not None:
-        obj.data.materials.append(mat)
+    if mat is not None: obj.data.materials.append(mat)
     bpy.context.collection.objects.link(obj)
     bevel_mesh_object(obj, width_m=0.0022, segments=2, angle_deg=32.0)
     return obj
@@ -160,11 +164,13 @@ def _build_bathtub_3d(part, cyl, w: float, d: float, h: float) -> None:
     cyl("TubDrain", 0.0, 0.0, 0.094, 0.028, 0.008, "dark_metal")
 
 
-def build_item_3d(item: dict[str, object], mats: dict[str, object]) -> None:
-    """Build 3D geometry for one resolved SceneItem (real `.glb` asset or beveled Old-Money millwork)."""
+def build_item_3d(item: dict[str, object], mats: dict[str, object], *, coarse: bool | None = None) -> None:
+    """Build 3D geometry for one resolved SceneItem (real `.glb` asset or zero-bias parametric massing)."""
     tf = item.get("computed_transform")
     if tf is None:
         return
+    is_coarse = _COARSE_MODE if coarse is None else bool(coarse)
+    bpy_millwork.COARSE_MODE = is_coarse
     w, d, h = (v / 1000.0 for v in item["size_mm"])  # type: ignore[attr-defined]
     px, py, pz = tf["x_mm"] / 1000.0, tf["y_mm"] / 1000.0, tf.get("z_mm", 0.0) / 1000.0  # type: ignore[index]
     rz = math.radians(float(tf.get("rot_deg", 0.0)))  # type: ignore[union-attr]
@@ -173,49 +179,50 @@ def build_item_3d(item: dict[str, object], mats: dict[str, object]) -> None:
     name_s, shape, aid = str(item.get("name", "")), str(item.get("shape", "rect")), str(item.get("asset_id") or "")
     sym = str(item.get("symbol") or "")
 
-    if place_asset_glb(item, px, py, pz, rz, w, d, h):
+    if not is_coarse and place_asset_glb(item, px, py, pz, rz, w, d, h):
         if cat == "sanitary":
             obj = bpy.data.objects.get(f"Asset_{iid}")
             if obj is not None:
-                obj.data = obj.data.copy()
-                obj.data.materials.clear()
-                obj.data.materials.append(mats["ceramic"])
+                obj.data = obj.data.copy(); obj.data.materials.clear(); obj.data.materials.append(mats["ceramic"])
         elif aid == "om_bed_nw_walnut":
             obj = bpy.data.objects.get(f"Asset_{iid}")
             if obj is not None and obj.data is not None:
                 obj.data = obj.data.copy()
                 drop_m = {i for i, m in enumerate(obj.data.materials) if m and any(k in m.name.lower() for k in ("chenille", "plain grey"))}
                 if drop_m:
-                    bm_b = bmesh.new()
-                    bm_b.from_mesh(obj.data)
+                    bm_b = bmesh.new(); bm_b.from_mesh(obj.data)
                     bmesh.ops.delete(bm_b, geom=[f for f in bm_b.faces if f.material_index in drop_m], context="FACES")
-                    bm_b.to_mesh(obj.data)
-                    bm_b.free()
+                    bm_b.to_mesh(obj.data); bm_b.free()
         return
 
+    def _mk(mk: str) -> str:
+        return _COARSE_MAT_REMAP.get(mk, mk) if is_coarse else mk
+
     def part(tag: str, lx: float, ly: float, lz: float, sx: float, sy: float, sz: float, mk: str, da: float = 0.0):
-        obj = add_prim(f"{tag}_{iid}", (px + lx * c - ly * s, py + lx * s + ly * c, pz + lz), (sx, sy, sz), rz + da, mats[mk])
+        if is_coarse and any(tok in tag for tok in ("Pull", "Knob", "DoorHandle")):
+            return None
+        obj = add_prim(f"{tag}_{iid}", (px + lx * c - ly * s, py + lx * s + ly * c, pz + lz), (sx, sy, sz), rz + da, mats[_mk(mk)])
         if tag.startswith(("Pillow", "Lumbar", "HeadPad", "Mattress", "Duvet", "SheetCuff", "FootThrow", "BayCushion", "EastRail")):
             bev = obj.modifiers.new("SoftBevel", "BEVEL")
-            bev.width = min(0.028, min(sx, sy, sz) * 0.32)
-            bev.segments = 3
-            for p_f in obj.data.polygons:
-                p_f.use_smooth = True
+            bev.width, bev.segments = min(0.028, min(sx, sy, sz) * 0.32), 3
+            for p_f in obj.data.polygons: p_f.use_smooth = True
         return obj
 
     def _cutout_slab(tag: str, lx: float, ly: float, lz: float, sw: float, sd: float, st: float, xa: float, xb: float, ya: float, yb: float, mk: str):
-        return add_cutout_slab(f"{tag}_{iid}", (px + lx * c - ly * s, py + lx * s + ly * c, pz + lz), rz, sw, sd, st, xa, xb, ya, yb, mats[mk])
+        return add_cutout_slab(f"{tag}_{iid}", (px + lx * c - ly * s, py + lx * s + ly * c, pz + lz), rz, sw, sd, st, xa, xb, ya, yb, mats[_mk(mk)])
 
     part.cutout_slab = _cutout_slab  # type: ignore[attr-defined]
 
     def cyl(tag: str, lx: float, ly: float, lz: float, r: float, dep: float, mk: str):
-        return add_prim(f"{tag}_{iid}", (px + lx * c - ly * s, py + lx * s + ly * c, pz + lz), (r, r, dep), rz, mats[mk], cyl=True)
+        if is_coarse and any(tok in tag for tok in ("Pull", "Knob")):
+            return None
+        return add_prim(f"{tag}_{iid}", (px + lx * c - ly * s, py + lx * s + ly * c, pz + lz), (r, r, dep), rz, mats[_mk(mk)], cyl=True)
 
     def sub(tag: str, sub_aid: str, lx: float, ly: float, lz_bot: float, sw: float, sd: float, sh: float, da: float = 0.0, mk_ovr: str | None = None, *, keep_xy: bool = True) -> bool:
-        wx = px + lx * c - ly * s
-        wy = py + lx * s + ly * c
-        m_obj = mats[mk_ovr] if mk_ovr else None
-        return place_sub_asset(f"{tag}_{iid}", sub_aid, (wx, wy, pz + lz_bot), rz + da, (sw, sd, sh), mat_override=m_obj, keep_xy=keep_xy)
+        if is_coarse:
+            return False
+        wx, wy = px + lx * c - ly * s, py + lx * s + ly * c
+        return place_sub_asset(f"{tag}_{iid}", sub_aid, (wx, wy, pz + lz_bot), rz + da, (sw, sd, sh), mat_override=(mats[mk_ovr] if mk_ovr else None), keep_xy=keep_xy)
 
     poly_mm = item.get("polygon_mm")
     if isinstance(poly_mm, list) and len(poly_mm) >= 3:
@@ -224,9 +231,9 @@ def build_item_3d(item: dict[str, object], mats: dict[str, object]) -> None:
             _extrude_world_poly(f"ToePoly_{iid}", poly_mm, pz, toe_p, mats["dark_metal"])  # type: ignore[arg-type]
             _extrude_world_poly(f"Poly_{iid}", poly_mm, pz + toe_p, max(0.1, h - toe_p - top_p), mats["door"])  # type: ignore[arg-type]
             if top_p > 0.0:
-                _extrude_world_poly(f"CounterPoly_{iid}", poly_mm, pz + h - top_p, top_p, mats["jade_marble"])  # type: ignore[arg-type]
+                _extrude_world_poly(f"CounterPoly_{iid}", poly_mm, pz + h - top_p, top_p, mats[_mk("jade_marble")])  # type: ignore[arg-type]
         else:
-            mk = "door" if cat in {"wardrobe", "cabinet"} else ("walnut" if "木" in name_s else "wall")
+            mk = "door" if cat in {"wardrobe", "cabinet"} else (_mk("walnut") if "木" in name_s else "wall")
             _extrude_world_poly(f"Poly_{iid}", poly_mm, pz, h, mats[mk])  # type: ignore[arg-type]
         return
 

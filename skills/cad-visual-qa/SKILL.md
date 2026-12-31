@@ -1,6 +1,6 @@
 ---
 name: cad-visual-qa
-description: 2D 平面还原度视觉质检与零遗漏对账 SOP。在完成 `base_shell.json` 或 `state.json` 后，用于通过半透明叠图、未建模荧光差分图（`unmodeled_diff.png`）与局部超清放大图抓出漏线、错位与符号退化问题。
+description: "[工程深化专项·纯效果图流禁读] 2D 平面还原度视觉质检、半透明叠图与 unmodeled_diff.png 零遗漏对账 SOP。"
 ---
 
 # CAD 1:1 视觉质检与零遗漏对账规范 (`cad-visual-qa`)

@@ -9,6 +9,7 @@ from shapely import snap
 from shapely.geometry import LineString, MultiLineString, Polygon, box
 from shapely.ops import linemerge, polylabel, unary_union
 
+from hd.blender.contact_sheet import build_contact_sheets
 from hd.dwg.cad_svg import build_layer_style_table, extract_cad_geometry, rasterize_svg_to_png
 from hd.dwg.converter import ensure_dxf
 from hd.dwg.diff_svg import render_unmodeled_diff
@@ -251,6 +252,13 @@ def render_alpha_overlay(
         )
         quadrants[qname] = str(qpng or qsvg)
 
+    quad_files = [Path(p) for p in quadrants.values() if Path(p).is_file()]
+    qa_sheet: str | None = None
+    if len(quad_files) >= 2:
+        cs_sheets = build_contact_sheets(quad_files, out_dir, prefix="_qa_overlay").get("sheets")
+        if isinstance(cs_sheets, list) and cs_sheets:
+            qa_sheet = str(cs_sheets[0])
+
     metrics = _compute_metrics(geom, outer_poly, walls, base.fixed_obstacles, rooms)
     return {
         "ok": True, "sheet_id": sheet_id, "converter_used": converter_used, "converter_warning": conv_warning,
@@ -258,5 +266,5 @@ def render_alpha_overlay(
         "base_overlay_svg": str(base_svg), "base_overlay_png": str(base_png) if base_png else None,
         "layout_overlay_svg": str(layout_svg) if layout_svg else None,
         "layout_overlay_png": str(layout_png) if layout_png else None,
-        "unmodeled_audit": unmodeled_audit, "quadrants": quadrants,
+        "unmodeled_audit": unmodeled_audit, "quadrants": quadrants, "qa_contact_sheet": qa_sheet,
     }

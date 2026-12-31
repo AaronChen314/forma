@@ -1,4 +1,4 @@
-"""Context-saving single-room slice inspector and single-item state patcher."""
+"""Context-saving single-room / all-room slice inspector and single-item state patcher."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from pathlib import Path
 
 from shapely.geometry import Polygon
 
-from hd.schema import DiagnosticIssue, SceneItem, VariantState
+from hd.schema import DiagnosticIssue, RoomPoly, SceneItem, VariantState
 from hd.spatial.geom import wall_polygon, wall_unit_vectors
 from hd.spatial.solver import ResolvedScene, load_scene, room_target_soffit_mm, solve_scene
 from hd.spatial.validator import run_solve_check, validate_scene
@@ -38,33 +38,18 @@ def _issue_belongs_to_room(
     return iss.room in {room_id, room_name}
 
 
-def inspect_room_slice(state_path: Path, room_id: str) -> dict[str, object]:
-    """Load and solve scene, returning compact single-room walls, items, soffit, and issues."""
-    scene: ResolvedScene = solve_scene(load_scene(state_path))
-    room = next((r for r in scene.rooms if r.id == room_id), None)
-    if room is None:
-        avail = [r.id for r in scene.rooms]
-        raise ValueError(
-            f"Room '{room_id}' not found in {state_path}. Available room IDs: {avail}"
-        )
-
+def _build_single_room_slice(
+    scene: ResolvedScene,
+    room: RoomPoly,
+    all_issues: list[DiagnosticIssue],
+    ops_by_wall: dict[str, list[dict[str, object]]],
+    item_room_map: dict[str, str],
+) -> dict[str, object]:
+    room_id = room.id
     rpoly = Polygon(room.polygon)
-    soffit_z = room_target_soffit_mm(room.name, room.id, scene.base_shell)
+    soffit_z = room_target_soffit_mm(room.name, room_id, scene.base_shell)
     ceil_h = round(float(scene.base_shell.ceiling_height_mm), 1)
     floor_area_m2 = round(rpoly.area / 1_000_000.0, 2)
-
-    ops_by_wall: dict[str, list[dict[str, object]]] = {}
-    for op in scene.active_openings:
-        ops_by_wall.setdefault(op.wall_id, []).append(
-            {
-                "id": op.id,
-                "kind": op.kind,
-                "offset_mm": round(float(op.offset_mm), 1),
-                "width_mm": round(float(op.width_mm), 1),
-                "sill_mm": round(float(op.sill_mm), 1),
-                "top_mm": round(float(op.sill_mm + op.height_mm), 1),
-            }
-        )
 
     walls_out: list[dict[str, object]] = []
     room_struct_ids: set[str] = set()
@@ -99,20 +84,21 @@ def inspect_room_slice(state_path: Path, room_id: str) -> dict[str, object]:
                 "size_mm": [round(float(x), 1) for x in it.size_mm],
                 "z_mm": z0,
                 "top_z_mm": round(z0 + float(it.size_mm[2]), 1),
+                "placement": it.placement.model_dump(exclude_none=True),
+                "computed_transform": (
+                    it.computed_transform.model_dump()
+                    if it.computed_transform is not None
+                    else None
+                ),
                 "symbol": it.symbol,
                 "asset_id": it.asset_id,
                 "align_top": it.lod200.align_top if it.lod200 else None,
             }
         )
 
-    item_room_map = {it.id: it.room_id for it in scene.items}
     mep_out: dict[str, object] | None = None
     if scene.variant.mep is not None:
         mep = scene.variant.mep
-        for p in mep.points:
-            item_room_map[p.id] = p.room_id
-        for g in mep.grooves:
-            item_room_map[g.id] = g.room_id
         r_pts = [
             {"id": p.id, "kind": p.kind, "position_mm": [round(p.position_mm[0], 1), round(p.position_mm[1], 1)], "z_mm": round(p.z_mm, 1), "circuit_id": p.circuit_id}
             for p in mep.points
@@ -133,12 +119,12 @@ def inspect_room_slice(state_path: Path, room_id: str) -> dict[str, object]:
 
     room_issues = [
         iss.model_dump()
-        for iss in validate_scene(scene)
-        if _issue_belongs_to_room(iss, room.id, room.name, item_room_map, room_struct_ids)
+        for iss in all_issues
+        if _issue_belongs_to_room(iss, room_id, room.name, item_room_map, room_struct_ids)
     ]
 
     out_slice: dict[str, object] = {
-        "room_id": room.id,
+        "room_id": room_id,
         "room_name": room.name,
         "soffit_z_mm": soffit_z,
         "ceiling_height_mm": ceil_h,
@@ -150,6 +136,49 @@ def inspect_room_slice(state_path: Path, room_id: str) -> dict[str, object]:
     if mep_out is not None:
         out_slice["mep"] = mep_out
     return out_slice
+
+
+def inspect_room_slice(state_path: Path, room_id: str) -> dict[str, object]:
+    """Load and solve scene once, returning single-room slice or full-house `'all'` slices."""
+    scene: ResolvedScene = solve_scene(load_scene(state_path))
+    ops_by_wall: dict[str, list[dict[str, object]]] = {}
+    for op in scene.active_openings:
+        ops_by_wall.setdefault(op.wall_id, []).append(
+            {
+                "id": op.id,
+                "kind": op.kind,
+                "offset_mm": round(float(op.offset_mm), 1),
+                "width_mm": round(float(op.width_mm), 1),
+                "sill_mm": round(float(op.sill_mm), 1),
+                "top_mm": round(float(op.sill_mm + op.height_mm), 1),
+            }
+        )
+
+    item_room_map = {it.id: it.room_id for it in scene.items}
+    if scene.variant.mep is not None:
+        for p in scene.variant.mep.points:
+            item_room_map[p.id] = p.room_id
+        for g in scene.variant.mep.grooves:
+            item_room_map[g.id] = g.room_id
+
+    all_issues = validate_scene(scene)
+    if room_id == "all":
+        return {
+            "room_id": "all",
+            "room_count": len(scene.rooms),
+            "rooms": [
+                _build_single_room_slice(scene, r, all_issues, ops_by_wall, item_room_map)
+                for r in scene.rooms
+            ],
+        }
+
+    room = next((r for r in scene.rooms if r.id == room_id), None)
+    if room is None:
+        avail = [r.id for r in scene.rooms]
+        raise ValueError(
+            f"Room '{room_id}' not found in {state_path}. Available room IDs: {avail}"
+        )
+    return _build_single_room_slice(scene, room, all_issues, ops_by_wall, item_room_map)
 
 
 def patch_scene_item(

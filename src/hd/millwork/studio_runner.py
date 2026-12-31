@@ -1,4 +1,4 @@
-"""Headless standalone cabinet studio launcher (Sculta white-model/breakdown + Blender PBR + SketchUp Group bridge)."""
+"""Headless standalone cabinet studio launcher (Blender PBR/exploded clay + SketchUp Group bridge)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ import sys
 from pathlib import Path
 
 from hd.assets.normalizer import find_blender_binary
-from hd.millwork.sculta_studio import run_sculta_cabinet_build
 from hd.millwork.spec import CompiledMillwork
 
 BPY_CABINET_STUDIO_PATH = Path(__file__).resolve().parent / "bpy_cabinet_studio.py"
@@ -24,6 +23,28 @@ def _safe_unit_id(raw: str) -> str:
     if not cleaned:
         raise ValueError(f"Invalid empty MillworkUnitSpec.unit_id: {raw!r}")
     return cleaned
+
+
+def _write_cabinet_hierarchy(compiled: CompiledMillwork, unit_id: str, hier_path: Path) -> None:
+    """Write 3-level SketchUp group & tag hierarchy JSON directly from `compiled.parts`."""
+    leaves: dict[str, dict[str, object]] = {}
+    for idx, part in enumerate(compiled.parts):
+        mod_lbl = f"Module_{_safe_unit_id(part.module_id)}"
+        if part.layer_group == "fronts":
+            sub = "02_格栅装饰条_Flutes" if part.role == "flute_slat" else "01_门板抽面_Door_Panels"
+            gpath, skp_tag = [SKP_LAYER_DOORS, mod_lbl, sub], SKP_LAYER_DOORS
+        elif part.role in {"hinge_hw", "brass_rail", "led_channel", "power_box"}:
+            gpath, skp_tag = [SKP_LAYER_CARCASS, mod_lbl, "04_五金灯带电器_Hardware_LED"], SKP_LAYER_CARCASS
+        elif part.role == "back_panel":
+            gpath, skp_tag = [SKP_LAYER_CARCASS, mod_lbl, "03_背板系统_Back_Panels"], SKP_LAYER_CARCASS
+        elif part.role in {"shelf", "glass_shelf", "ledge"}:
+            gpath, skp_tag = [SKP_LAYER_CARCASS, mod_lbl, "02_层板与台面_Shelves_Ledges"], SKP_LAYER_CARCASS
+        else:
+            gpath, skp_tag = [SKP_LAYER_CARCASS, mod_lbl, "01_侧板立柱与外框_Carcass_Frame"], SKP_LAYER_CARCASS
+        code_id = re.sub(r"[^A-Za-z0-9_.-]+", "_", part.code.strip()).strip("_") or "id"
+        oname = f"{'Front' if part.layer_group == 'fronts' else 'Carcass'}_{idx:03d}_{code_id}_{part.role}"
+        leaves[f"HDLEAF_{idx + 1:04d}"] = {"leaf_key": oname, "display_name": f"{oname}_{part.name}", "group_path": gpath, "skp_tag": skp_tag}
+    hier_path.write_text(json.dumps({"schema": "hd_skp_hierarchy_v1", "unit_id": unit_id, "leaf_count": len(leaves), "leaves": leaves}, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def find_project_textures_dir(start_path: Path) -> Path | None:
@@ -53,8 +74,7 @@ def write_cabinet_skp_ruby(dae_path: Path, skp_path: Path, rb_path: Path, hier_p
         "  model = Sketchup.active_model",
         '  model.start_operation("HD Import Cabinet Groups", true)',
         "  ents_before, defs_before = model.entities.to_a, model.definitions.to_a",
-        f'  dae_file = "{dae_abs}"',
-        f'  hier_file = "{hier_abs}"',
+        f'  dae_file, hier_file = "{dae_abs}", "{hier_abs}"',
         "  begin",
         "    model.import(dae_file, { :merge_coplanar_faces => true, :show_summary => false })",
         "  rescue TypeError",
@@ -78,8 +98,7 @@ def write_cabinet_skp_ruby(dae_path: Path, skp_path: Path, rb_path: Path, hier_p
         "      e.back_material = canon_mats[e.back_material.name.sub(strip_re, '')] if e.is_a?(Sketchup::Face) && e.back_material",
         "    end",
         "  end",
-        "  remap_ents.call(model.entities)",
-        "  model.definitions.each { |d| remap_ents.call(d.entities) }",
+        "  remap_ents.call(model.entities); model.definitions.each { |d| remap_ents.call(d.entities) }",
         "  model.materials.purge_unused if model.materials.respond_to?(:purge_unused)",
         f'  carcass_layer = model.layers["{SKP_LAYER_CARCASS}"] || model.layers.add("{SKP_LAYER_CARCASS}")',
         f'  doors_layer = model.layers["{SKP_LAYER_DOORS}"] || model.layers.add("{SKP_LAYER_DOORS}")',
@@ -95,9 +114,8 @@ def write_cabinet_skp_ruby(dae_path: Path, skp_path: Path, rb_path: Path, hier_p
         "    wraps.each { |w| w.explode if w.valid? }",
         "  end",
         '  hier_doc = File.exist?(hier_file) ? JSON.parse(File.read(hier_file, :encoding => "UTF-8")) : {}',
-        "  by_key = {}",
+        "  by_key, buckets = {}, Hash.new { |h, k| h[k] = [] }",
         '  (hier_doc["leaves"] || {}).each_value { |v| by_key[v["leaf_key"]] = v if v["leaf_key"] }',
-        "  buckets = Hash.new { |h, k| h[k] = [] }",
         "  (model.entities.to_a - ents_before).each do |ent|",
         "    next unless ent.valid? && (ent.is_a?(Sketchup::ComponentInstance) || ent.is_a?(Sketchup::Group))",
         "    k_cand = ent.name.empty? ? ent.definition.name.sub(strip_re, '') : ent.name.sub(strip_re, '')",
@@ -114,29 +132,21 @@ def write_cabinet_skp_ruby(dae_path: Path, skp_path: Path, rb_path: Path, hier_p
         "      kids = buckets[path].select { |c| c.valid? && c.parent == model }",
         "      next if kids.empty?",
         "      grp = model.entities.add_group(kids)",
-        "      grp.name = path.last",
-        "      grp.layer = sys_layers[path[0]] || carcass_layer",
+        "      grp.name, grp.layer = path.last, (sys_layers[path[0]] || carcass_layer)",
         "      buckets[path[0...-1]] << grp if d > 1",
         "    end",
         "  end",
-        "  bb = model.bounds",
-        "  span = [bb.width, bb.height, bb.depth, 1000.mm].max",
+        "  bb = model.bounds; span = [bb.width, bb.height, bb.depth, 1000.mm].max",
         "  cam = Sketchup::Camera.new(Geom::Point3d.new(bb.center.x + span * 0.44, bb.max.y + span * 1.48, bb.center.z), bb.center, Geom::Vector3d.new(0, 0, 1))",
-        "  cam.fov = 38.0",
-        "  model.active_view.camera = cam",
-        "  model.active_view.zoom_extents",
+        "  cam.fov = 38.0; model.active_view.camera = cam; model.active_view.zoom_extents",
         "  carcass_layer.visible, doors_layer.visible = true, true",
         f'  pg1 = model.pages["{SKP_PAGE_CLOSED}"] || model.pages.add("{SKP_PAGE_CLOSED}")',
-        "  pg1.transition_time, pg1.use_hidden_layers = 0.6, true",
-        "  pg1.update(33)",
+        "  pg1.transition_time, pg1.use_hidden_layers = 0.6, true; pg1.update(33)",
         "  doors_layer.visible = false",
         f'  pg2 = model.pages["{SKP_PAGE_OPEN}"] || model.pages.add("{SKP_PAGE_OPEN}")',
-        "  pg2.transition_time, pg2.use_hidden_layers = 0.6, true",
-        "  pg2.update(33)",
-        "  doors_layer.visible = true",
-        "  model.pages.selected_page = pg1",
-        "  model.commit_operation",
-        f'  model.save("{skp_abs}")',
+        "  pg2.transition_time, pg2.use_hidden_layers = 0.6, true; pg2.update(33)",
+        "  doors_layer.visible = true; model.pages.selected_page = pg1",
+        f'  model.commit_operation; model.save("{skp_abs}")',
         "end",
         "if Sketchup.active_model",
         "  hd_import_cabinet.call",
@@ -181,73 +191,44 @@ def build_standalone_cabinet_studio(
     script_only: bool = False,
     engine: str = "auto",
 ) -> dict[str, object]:
-    """Build standalone cabinet via Sculta (fast white-model/exploded breakdown) and/or Blender (PBR studio)."""
+    """Build standalone cabinet via headless Blender (PBR + exploded joinery clay + SketchUp hierarchy)."""
     if not compiled.parts:
         raise ValueError(f"CompiledMillwork '{compiled.spec.unit_id}' contains zero PanelPart entries")
-    if engine not in {"auto", "sculta", "blender"}:
-        raise ValueError(f"Unsupported cabinet studio engine '{engine}'; expected 'auto', 'sculta', or 'blender'")
+    if engine not in {"auto", "blender"}:
+        raise ValueError(f"Unsupported cabinet studio engine '{engine}'; expected 'auto' or 'blender'")
 
     unit_id = _safe_unit_id(compiled.spec.unit_id)
     out_dir = out_dir.resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
+    hier_path = out_dir / f"{unit_id}_hierarchy.json"
+    _write_cabinet_hierarchy(compiled, unit_id, hier_path)
 
-    sculta_res = run_sculta_cabinet_build(compiled, out_dir, script_only=(script_only or engine == "blender"))
-    hier_path = Path(str(sculta_res["hierarchy_json"]))
-
-    out_blend, out_glb = out_dir / f"{unit_id}.blend", out_dir / f"{unit_id}.glb"
-    out_dae, out_skp = out_dir / f"{unit_id}.dae", out_dir / f"{unit_id}.skp"
+    out_blend, out_glb, out_dae, out_skp = out_dir / f"{unit_id}.blend", out_dir / f"{unit_id}.glb", out_dir / f"{unit_id}.dae", out_dir / f"{unit_id}.skp"
     out_rb, job_json = out_dir / "import_cabinet_skp.rb", out_dir / f"{unit_id}_studio_job.json"
-
     shared_tex = Path(__file__).resolve().parents[3] / "textures_library" / "textures"
-    resolved_tex = (
-        textures_dir
-        or find_project_textures_dir(out_dir)
-        or find_project_textures_dir(Path.cwd())
-        or (shared_tex if shared_tex.is_dir() else None)
-    )
+    resolved_tex = textures_dir or find_project_textures_dir(out_dir) or find_project_textures_dir(Path.cwd()) or (shared_tex if shared_tex.is_dir() else None)
     renders = (
-        {
-            "closed_pbr": str((out_dir / "01_闭门外观棚拍_PBR.jpg").resolve()),
-            "open_carcass_pbr": str((out_dir / "02_去门内构五金_PBR.jpg").resolve()),
-            "exploded_clay": str((out_dir / "03_板件微爆炸拆解_白模.png").resolve()),
-        }
+        {"closed_pbr": str((out_dir / "01_闭门外观棚拍_PBR.jpg").resolve()), "open_carcass_pbr": str((out_dir / "02_去门内构五金_PBR.jpg").resolve()), "exploded_clay": str((out_dir / "03_板件微爆炸拆解_白模.png").resolve())}
         if render_views
         else {}
     )
     job_payload: dict[str, object] = {
-        "compiled": compiled.model_dump(mode="json"),
-        "textures_dir": str(resolved_tex.resolve()) if resolved_tex is not None else None,
-        "out_blend": str(out_blend),
-        "out_glb": str(out_glb),
-        "out_dae": str(out_dae),
-        "render_views": bool(render_views),
-        "samples": max(4, int(samples)),
-        "renders": renders,
+        "compiled": compiled.model_dump(mode="json"), "textures_dir": str(resolved_tex.resolve()) if resolved_tex is not None else None,
+        "out_blend": str(out_blend), "out_glb": str(out_glb), "out_dae": str(out_dae),
+        "render_views": bool(render_views), "samples": max(4, int(samples)), "renders": renders,
     }
     job_json.write_text(json.dumps(job_payload, ensure_ascii=False, indent=2), encoding="utf-8")
     write_cabinet_skp_ruby(out_dae, out_skp, out_rb, hier_path)
 
     blender_bin = find_blender_binary()
     summary: dict[str, object] = {
-        "ok": True,
-        "unit_id": unit_id,
-        "engine": engine,
-        "blender_executed": False,
-        "sculta_executed": bool(sculta_res["sculta_executed"]),
-        "sculta": sculta_res,
-        "hierarchy_json": str(hier_path),
-        "part_count": len(compiled.parts),
-        "carcass_part_count": sum(1 for p in compiled.parts if p.layer_group == "carcass"),
-        "front_part_count": sum(1 for p in compiled.parts if p.layer_group == "fronts"),
-        "job_json": str(job_json),
-        "blend_path": str(out_blend),
-        "glb_path": str(sculta_res["assembled_glb"] if (engine == "sculta" and sculta_res["sculta_executed"]) else out_glb),
-        "dae_path": str(out_dae),
-        "skp_ruby_bridge": str(out_rb),
-        "target_skp_path": str(out_skp),
-        "renders": renders,
+        "ok": True, "unit_id": unit_id, "engine": engine, "blender_executed": False, "hierarchy_json": str(hier_path),
+        "part_count": len(compiled.parts), "carcass_part_count": sum(1 for p in compiled.parts if p.layer_group == "carcass"),
+        "front_part_count": sum(1 for p in compiled.parts if p.layer_group == "fronts"), "job_json": str(job_json),
+        "blend_path": str(out_blend), "glb_path": str(out_glb), "dae_path": str(out_dae),
+        "skp_ruby_bridge": str(out_rb), "target_skp_path": str(out_skp), "renders": renders,
     }
-    if engine == "sculta" or script_only or blender_bin is None:
+    if script_only or blender_bin is None:
         summary["blender_binary"] = blender_bin
         summary["command"] = f"blender -b --python-exit-code 1 -P {BPY_CABINET_STUDIO_PATH} -- {job_json}"
         return summary
