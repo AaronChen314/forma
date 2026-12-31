@@ -258,19 +258,19 @@ def test_shot_suite_script_only_protocol_and_hero_anchors(tmp_path: Path) -> Non
     res = run_shot_suite(state_path, out_dir, mode="coarse", script_only=True)
     assert res["ok"] is True
     assert res["mode"] == "coarse"
-    assert res["resolution"] == [1440, 960]
-    assert res["view_count"] == 8  # 4 rooms * 2 shots
+    assert res["resolution"] == [1600, 900]
+    assert res["view_count"] == 5  # r_living (2 ortho views) + r_master/r_study/r_bath (1 ortho view each)
     assert Path(str(res["blend_path"])).name == "coarse.blend"
 
     cam_fp = Path(str(res["cameras_json"]))
     assert cam_fp.is_file()
     cam_doc = json.loads(cam_fp.read_text(encoding="utf-8"))
     assert cam_doc["schema_version"] == "1.0"
-    assert cam_doc["coarse_resolution"] == [1440, 960]
-    assert cam_doc["refined_resolution"] == [1920, 1280]
+    assert cam_doc["coarse_resolution"] == [1600, 900]
+    assert cam_doc["refined_resolution"] == [1920, 1080]
 
     views = cam_doc["views"]
-    assert len(views) == 8
+    assert len(views) == 5
     heroes = [v for v in views if v["role"] == "hero"]
     # Top 3 rooms by area are r_living (~19.7m²), r_master (~13.1m²), r_study (~7.6m²); r_bath (~4.9m²) is 4th!
     assert [h["room_id"] for h in heroes] == ["r_living", "r_master", "r_study"]
@@ -278,8 +278,12 @@ def test_shot_suite_script_only_protocol_and_hero_anchors(tmp_path: Path) -> Non
     first_hero_id = heroes[0]["view_id"]
 
     for v in views:
-        assert 1.32 <= float(v["eye_m"][2]) <= 1.42
+        assert 1.08 <= float(v["eye_m"][2]) <= 1.28
         assert float(v["eye_m"][2]) == pytest.approx(float(v["target_m"][2]))
+        assert 24.0 <= float(v["focal_mm"]) <= 32.0
+        # Strict 1-point orthogonal alignment (eye_x == target_x or eye_y == target_y) & zero raycast peeling
+        assert float(v["eye_m"][0]) == pytest.approx(float(v["target_m"][0])) or float(v["eye_m"][1]) == pytest.approx(float(v["target_m"][1]))
+        assert v["hidden_objects"] == []
         if v["role"] == "secondary" and v["room_id"] in hero_by_room:
             assert v["style_anchor_view_id"] == hero_by_room[v["room_id"]]
         elif v["room_id"] == "r_bath":
@@ -289,13 +293,12 @@ def test_shot_suite_script_only_protocol_and_hero_anchors(tmp_path: Path) -> Non
     stub_blend = tmp_path / "custom_refined.blend"
     stub_blend.write_bytes(b"BLENDER-v503STUB")
     cam_doc["views"][1]["active"] = False
-    cam_doc["views"][3]["active"] = False
     locked_cam = tmp_path / "locked_cameras.json"
     locked_cam.write_text(json.dumps(cam_doc), encoding="utf-8")
 
     tex_dry = run_shot_suite(stub_blend, tmp_path / "shots_tex_dry", mode="textured", cameras_path=locked_cam, script_only=True)
-    assert tex_dry["view_count"] == 6
-    assert tex_dry["resolution"] == [1920, 1280]
+    assert tex_dry["view_count"] == 4
+    assert tex_dry["resolution"] == [1920, 1080]
     assert tex_dry["blend_path"] == str(stub_blend.resolve())
     assert stub_blend.read_bytes() == b"BLENDER-v503STUB"
 
@@ -384,7 +387,7 @@ print("COARSE_SPEED_PROBE=" + json.dumps({{
     assert p_info["denoise_prefilter"] == "FAST"
     assert p_info["culled_indoor"] is True and p_info["restored_bird"] is True
 
-    # B. Step 5 live coarse shot_suite on r_living -> generates coarse.blend, raycast cameras.json, 1440x960 PNGs & _qa_sheet
+    # B. Step 5 live coarse shot_suite on r_living -> generates coarse.blend, orthogonal cameras.json, 1600x900 PNGs & _qa_sheet
     step5_dir = tmp_path / "step5_coarse"
     s5 = run_shot_suite(state_path, step5_dir, mode="coarse", rooms=["r_living"])
     assert s5["ok"] is True and s5["blender_executed"] is True
@@ -392,12 +395,12 @@ print("COARSE_SPEED_PROBE=" + json.dumps({{
     assert len(s5["qa_contact_sheets"]) == 1  # type: ignore[arg-type]
     assert Path(s5["qa_contact_sheets"][0]).is_file()  # type: ignore[index]
     for img_s in s5["output_images"]:  # type: ignore[union-attr]
-        assert _png_dimensions(Path(str(img_s))) == (1440, 960)
+        assert _png_dimensions(Path(str(img_s))) == (1600, 900)
 
     cam_fp = Path(str(s5["cameras_json"]))
     cam_doc = json.loads(cam_fp.read_text(encoding="utf-8"))
     assert len(cam_doc["views"]) == 2
-    assert any(len(v["hidden_objects"]) >= 1 for v in cam_doc["views"]), "Raycast must peel obstructing back walls"
+    assert all(v["hidden_objects"] == [] for v in cam_doc["views"]), "Default ortho shots must not destructively peel walls"
     # Deactivate 2nd shot to verify Step 9 only shoots active: true views!
     cam_doc["views"][1]["active"] = False
     cam_fp.write_text(json.dumps(cam_doc, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -407,14 +410,14 @@ print("COARSE_SPEED_PROBE=" + json.dumps({{
     s9_tex = run_shot_suite(fine_blend, step9_tex_dir, mode="textured", cameras_path=cam_fp)
     assert s9_tex["ok"] is True and s9_tex["blender_executed"] is True
     assert s9_tex["view_count"] == 1
-    assert _png_dimensions(Path(s9_tex["output_images"][0])) == (1920, 1280)  # type: ignore[index]
+    assert _png_dimensions(Path(s9_tex["output_images"][0])) == (1920, 1080)  # type: ignore[index]
     assert Path(s9_tex["qa_contact_sheets"][0]).is_file()  # type: ignore[index]
 
     step9_cyc_dir = tmp_path / "step9_cycles"
     s9_cyc = run_shot_suite(fine_blend, step9_cyc_dir, mode="cycles", cameras_path=cam_fp, samples=4)
     assert s9_cyc["ok"] is True and s9_cyc["blender_executed"] is True
     assert s9_cyc["view_count"] == 1
-    assert _png_dimensions(Path(s9_cyc["output_images"][0])) == (1920, 1280)  # type: ignore[index]
+    assert _png_dimensions(Path(s9_cyc["output_images"][0])) == (1920, 1080)  # type: ignore[index]
     assert Path(s9_cyc["qa_contact_sheets"][0]).is_file()  # type: ignore[index]
 
     # Guarantee existing refined.blend was NEVER rebuilt or overwritten (byte-for-byte identical!)
@@ -430,7 +433,7 @@ from mathutils import Vector
 v = json.loads({json.dumps(v0)!r})
 hide_set = set(v["hidden_objects"])
 res = {{}}
-for tag, fp, rx, ry in (("coarse", {str(Path(s5["blend_path"]))!r}, 1440, 960), ("refined", {str(fine_blend)!r}, 1920, 1280)):
+for tag, fp, rx, ry in (("coarse", {str(Path(s5["blend_path"]))!r}, 1600, 900), ("refined", {str(fine_blend)!r}, 1920, 1080)):
     bpy.ops.wm.open_mainfile(filepath=fp)
     scn = bpy.context.scene
     scn.render.resolution_x, scn.render.resolution_y, scn.render.resolution_percentage = rx, ry, 100

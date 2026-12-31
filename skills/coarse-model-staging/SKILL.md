@@ -17,22 +17,21 @@ description: "[效果图主链路] 步骤 4~5：构建零风格中性粗模、�
 
 ## 3. 标准工具与 AI 自由发挥区
 
-1. **一键生成粗模、初始机位与粗模截图拼图**：
+1. **一键生成粗模、初始轴向草稿机位与拼图**：
    ```bash
    hd shot-suite variants/<v>/state.json \
      -o variants/<v>/shots_coarse \
      --mode coarse \
      --save-cameras variants/<v>/cameras.json
    ```
-   - 自动产出中性体块场景（或同步保存 `variants/<v>/coarse.blend`）、单机位 PNG、剥墙隐藏掩码及 `shots_coarse/_qa_sheet*.jpg` 汇总拼图。
-2. **AI 机位导演与构图微调（自由发挥区）**：
-   - **读拼图筛废片**：读取 `shots_coarse/_qa_sheet*.jpg`，将贴墙死角、过窄暗廊或被高柜严重遮挡的无效镜头在 `variants/<v>/cameras.json` 中标为 `"active": false`；
-   - **精调构图与焦段**：对保留视角自由调整相机位置、视线目标点及焦距（室内推荐 `20~32mm` 水平两点透视，人眼高 `1.35~1.45m`），确保主墙面、采光窗与通道留白舒展；
-   - **钦定跨区主镜头**：在 `cameras.json` 中挑选 **2～3 个**能串联多个相邻功能区（如客餐厨通轴、主卧套房纵深）的核心机位标为 `"role": "hero"`：
+   - 自动构建零风格偏见的清爽白模 `coarse.blend`、输出 `16:9`（`1600×900`）初始正交草稿机位 PNG 与 `shots_coarse/_qa_sheet*.jpg` 汇总拼图。
+2. **按选景规范导演与锁定机位（必读 [clay-camera-selection](../clay-camera-selection/SKILL.md)）**：
+   - 结合 `layout_2d.png`、`hd room-view --room all` 与初始 `_qa_sheet*.jpg`，遵循 [clay-camera-selection](../clay-camera-selection/SKILL.md) 规划整套方案 **`5~8` 个精选视角**（85%+ 正向一点透视，视高 `1.08~1.28m`，焦段 `24~32mm`，优先借开放邻区纵深或越过沙发背真实落脚）；
+   - 将凑数的次要死角标为 `"active": false`，挑选 **2～3 个**公区跨区联动核心镜头标为 `"role": "hero"`：
      ```json
-     {"view_id": "living_hero_01", "active": true, "role": "hero", "focal_mm": 24.0}
+     {"view_id": "01_living_west_wall", "active": true, "role": "hero", "focal_mm": 28.0}
      ```
-   - **复跑确认**：微调 `cameras.json` 后传 `--cameras variants/<v>/cameras.json` 复跑 `hd shot-suite --mode coarse`，读新拼图确认构图到位。
+   - **复跑定稿**：精调 `cameras.json` 后传 `--cameras variants/<v>/cameras.json` 复跑 `hd shot-suite --mode coarse`，读新拼图确认横平竖直、构图到位。
 
 ## 4. 交付目标与验收标准
 

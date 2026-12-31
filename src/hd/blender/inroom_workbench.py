@@ -152,14 +152,14 @@ def _configure_workbench_shading(bpy_mod, scene, wb_mode: str) -> None:
         sh.show_shadows, sh.shadow_intensity, sh.show_object_outline = True, 0.24, False
         scene.view_settings.view_transform, scene.view_settings.exposure = "Standard", 0.08
     else:
-        sh.color_type, sh.single_color = "SINGLE", (0.90, 0.88, 0.85)
-        sh.cavity_ridge_factor, sh.cavity_valley_factor = 0.85, 1.15
-        sh.curvature_ridge_factor, sh.curvature_valley_factor = 0.65, 0.85
-        sh.show_shadows, sh.shadow_intensity = True, 0.25
-        sh.show_object_outline, sh.object_outline_color = True, (0.18, 0.17, 0.16)
-        scene.view_settings.view_transform, scene.view_settings.exposure = "Standard", 0.0
+        sh.color_type, sh.single_color = "SINGLE", (0.96, 0.96, 0.95)
+        sh.cavity_ridge_factor, sh.cavity_valley_factor = 0.95, 1.65
+        sh.curvature_ridge_factor, sh.curvature_valley_factor = 0.80, 1.25
+        sh.show_shadows, sh.shadow_intensity = True, 0.14
+        sh.show_object_outline, sh.object_outline_color = True, (0.12, 0.12, 0.12)
+        scene.view_settings.view_transform, scene.view_settings.exposure = "Standard", 0.52
     scene.world = scene.world or bpy_mod.data.worlds.new("InRoomWorld")
-    scene.world.color = (0.94, 0.94, 0.93)
+    scene.world.color = (0.95, 0.95, 0.95)
 
 
 def _run_inside_blender(job_path: Path) -> None:
@@ -256,7 +256,7 @@ def _run_inside_blender(job_path: Path) -> None:
         cam_obj.location, cam_obj.rotation_euler = eye, (tgt - eye).to_track_quat("-Z", "Y").to_euler()
         cam.lens = float(v.get("focal_mm", v.get("lens_mm", 21.0)))
         cam.shift_x, cam.shift_y = 0.0, float(v.get("shift_y", 0.0))
-        cam.clip_start, cam.clip_end = float(v.get("clip_start_m", 0.05)), 200.0
+        cam.clip_start, cam.clip_end = float(v.get("clip_start_m", v.get("clip_start", 0.05))), 200.0
         if do_render:
             Path(str(v["out_png"])).parent.mkdir(parents=True, exist_ok=True)
             scene.render.filepath = str(v["out_png"])
