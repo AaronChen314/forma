@@ -10,9 +10,9 @@ from pathlib import Path
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 
-from hd.dwg.cad_svg import rasterize_svg_to_png
-from hd.spatial.geom import door_swing_polygon, item_polygon, wall_polygon
-from hd.spatial.solver import ResolvedScene, load_scene, solve_scene
+from forma.dwg.cad_svg import rasterize_svg_to_png
+from forma.spatial.geom import door_swing_polygon, item_polygon, wall_polygon
+from forma.spatial.solver import ResolvedScene, load_scene, solve_scene
 
 _RUN_STYLES: dict[str, tuple[str, int, str, str]] = {
     "refrigerant": ("#DC2626", 34, "", "VRV冷媒铜管(气+液保温)"),

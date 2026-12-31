@@ -1,13 +1,13 @@
-"""Tests for backward-compatible MEP chase grooves (`MepGroove`), 3D runs (`MepRun`), and `hd schema mep`."""
+"""Tests for backward-compatible MEP chase grooves (`MepGroove`), 3D runs (`MepRun`), and `forma schema mep`."""
 
 from __future__ import annotations
 
 import json
 import pytest
 
-from hd.cli import main as cli_main
-from hd.schema import VariantState
-from hd.schema_ext import MepCircuit, MepGroove, MepPoint, MepRun, MepSpec
+from forma.cli import main as cli_main
+from forma.schema import VariantState
+from forma.schema_ext import MepCircuit, MepGroove, MepPoint, MepRun, MepSpec
 
 
 def test_mep_groove_and_run_roundtrip_and_backward_compat() -> None:
@@ -62,7 +62,7 @@ def test_mep_groove_and_run_roundtrip_and_backward_compat() -> None:
     assert reloaded.mep.points[1].kind == "water_heater"
 
 
-def test_hd_schema_mep_exposes_groove_and_run_under_25_lines(capsys: pytest.CaptureFixture[str]) -> None:
+def test_forma_schema_mep_exposes_groove_and_run_under_25_lines(capsys: pytest.CaptureFixture[str]) -> None:
     rc = cli_main(["schema", "mep"])
     assert rc == 0
     raw = capsys.readouterr().out

@@ -10,7 +10,7 @@ description: "[工程深化专项·纯效果图流禁读] 基于区间余量约�
 > **定制木作三阶协同路由**：
 > - **一阶（拆板前可选收纳规划加分项）**：无既定内构参考图、为用户**正向设计或优化**衣柜、纯正玄关鞋柜、餐边水吧柜、满墙电视储藏柜、800库或家政柜时，拆板前先读 **[`../cabinet-storage-planning/SKILL.md`](../cabinet-storage-planning/SKILL.md)**（及详表 [`item_dimensions_and_ergonomics.md`](../cabinet-storage-planning/references/item_dimensions_and_ergonomics.md)、[`cabinet_templates_and_regions.md`](../cabinet-storage-planning/references/cabinet_templates_and_regions.md)），按场景自适应厘清收纳方向/南北防尘防霉/房间进门动线（无特殊偏好直接套默认黄金模板），并遵守**外立面门扇严格等分反推分箱**；
 > - **二阶（本技能）**：执行毛坯→完成面→下单净尺三级 `Range` 扣减、`X-Y-Z` 运动学防撞与 **6 类板件精确块数（Piece-Count BOM）** 核算；
-> - **三阶（LOD 350 单柜 3D 与四合一总装图）**：需生成单柜 `.blend/.skp`、三态棚拍、四合一 CAD/SVG 施工图与开料 CSV 时，衔接 **[`../millwork-studio/SKILL.md`](../millwork-studio/SKILL.md)**（`hd millwork-studio`）。
+> - **三阶（LOD 350 单柜 3D 与四合一总装图）**：需生成单柜 `.blend/.skp`、三态棚拍、四合一 CAD/SVG 施工图与开料 CSV 时，衔接 **[`../millwork-studio/SKILL.md`](../millwork-studio/SKILL.md)**（`forma millwork-studio`）。
 
 ---
 

@@ -1,6 +1,6 @@
-# AGENTS.md — Home Design MVP (`hd`) 工程治理宪法
+# AGENTS.md — Forma (`forma`) 工程治理宪法
 
-本仓库是一个**纯确定性家装设计 Agent 工具箱（`hd` CLI + 领域 Skills + 多版本工程文件夹）**，配合外部多模态 GUI Harness（Antigravity / Claude Code / Codex）完成全平层住宅从非标 `.dwg` 解析到 3D 渲染、单柜木作深化、全案报价、施工图 `.dwg` / `.skp` / BOM 导出与零断链打包的端到端工作流。
+本仓库是一个**纯确定性家装设计 Agent 工具箱（`forma` CLI + 领域 Skills + 多版本工程文件夹）**，配合外部多模态 GUI Harness（Antigravity / Claude Code / Codex）完成全平层住宅从非标 `.dwg` 解析到 3D 渲染、单柜木作深化、全案报价、施工图 `.dwg` / `.skp` / BOM 导出与零断链打包的端到端工作流。
 
 ---
 
@@ -15,12 +15,12 @@
    - 严禁定义 `Base*` 或 `Abstract*` 抽象基类（Pydantic 的 `BaseModel` 与标准库继承除外），严禁写复杂工厂模式或元编程注册表。优先使用 **`Pydantic BaseModel` + 纯函数**。
 
 3. **第三铁律：数据契约冻结机制（Schema-First Lock）**
-   - `src/hd/schema.py` 是全仓库唯一的事实契约（定义 `BaseShell` 与 `VariantState`）。
+   - `src/forma/schema.py` 是全仓库唯一的事实契约（定义 `BaseShell` 与 `VariantState`）。
    - 开发或扩展某个子命令/校验规则时，默认**禁止顺手修改 `schema.py`**；确需新增字段时，必须单独提交 Schema 变更并采用 `Optional[...] = None` 向后兼容扩展。
 
 4. **第四铁律：垂直窄切片开发纪律**
    - 每个增量开发任务严格限定为 **单次聚焦 <= 2 个源码文件 + 对应单元测试**，禁止一次性铺开跨层大重构。
-   - 新增校验规则直接在 `src/hd/spatial/rules/` 新增单文件规则函数并在 `validator.py` 注册，不修改核心框架。
+   - 新增校验规则直接在 `src/forma/spatial/rules/` 新增单文件规则函数并在 `validator.py` 注册，不修改核心框架。
 
 5. **第五铁律：禁止静默吞异常（Fail-Loud）**
    - 严禁出现裸 `except:` 或 `except Exception: pass`（或仅 `continue` / `return None` 吞掉异常）。
@@ -45,23 +45,23 @@
 ├── variants/                # 【多方案并行沙盒】每套方案独立子目录，支持多 Agent 并行深化
 │   ├── v1_keep_3rooms/
 │   │   ├── state.json       # 相对 base 的拆改墙 ID + 新建墙 + 房间软硬装 + 材质灯光机位
-│   │   ├── layout_2d.svg    # hd solve-check 刷新产出（含 .png 与 overlay/ 叠图差分）
+│   │   ├── layout_2d.svg    # forma solve-check 刷新产出（含 .png 与 overlay/ 叠图差分）
 │   │   ├── .snapshots/      # 每次校验通过（0 errors）自动快照
-│   │   ├── elevations/      # hd millwork-elevations 2D 定制木作立面展开图 (.svg)
-│   │   ├── renders_pbr/     # hd render-suite 渲染成果（另含 renders_clay/、renders_cutaway/）
-│   │   ├── millwork_studio/ # hd millwork-studio 独立单柜 LOD 350 深化模型、四合一 CAD 与拆单表
-│   │   ├── quotation/       # hd quote 上海三档硬装·主材·定制预算 CSV、交互式 HTML 工作台与 JSON
-│   │   ├── exports/         # hd export 5 图联排 .dxf/.dwg、SketchUp .dae/.glb/.rb/.skp 与 BOM
-│   │   └── bundle/          # hd bundle 零断链交互画册与自包含交付包
+│   │   ├── elevations/      # forma millwork-elevations 2D 定制木作立面展开图 (.svg)
+│   │   ├── renders_pbr/     # forma render-suite 渲染成果（另含 renders_clay/、renders_cutaway/）
+│   │   ├── millwork_studio/ # forma millwork-studio 独立单柜 LOD 350 深化模型、四合一 CAD 与拆单表
+│   │   ├── quotation/       # forma quote 上海三档硬装·主材·定制预算 CSV、交互式 HTML 工作台与 JSON
+│   │   ├── exports/         # forma export 5 图联排 .dxf/.dwg、SketchUp .dae/.glb/.rb/.skp 与 BOM
+│   │   └── bundle/          # forma bundle 零断链交互画册与自包含交付包
 │   └── v2_open_study/
 │       └── ...
-└── .hd_logs/                # 第三方进程（dwg2dxf / ODA / Blender）详细运行日志
+└── .forma_logs/                # 第三方进程（dwg2dxf / ODA / Blender）详细运行日志
 ```
 
 ---
 
 ## 三、CLI 输出信噪比准则
 
-- 所有 `hd` 子命令的标准输出（`stdout`）**严格输出单条精简 JSON 摘要（格式化后 < 25 行）**，包含 `ok`、核心计数、关键诊断与输出文件路径。
-- 第三方外部进程（`dwg2dxf`、ODA、Blender）的冗长控制台输出全部重定向写入项目 `.hd_logs/` 目录，严禁刷屏污染 Harness 上下文。
-- `hd solve-check` 发现碰撞、挡门或承重墙误拆时，必须返回非零退出码（`exit 1`）并输出包含**具体毫米差值与周边富余空间修复建议（Actionable Diagnostics）**的结构化列表。
+- 所有 `forma` 子命令的标准输出（`stdout`）**严格输出单条精简 JSON 摘要（格式化后 < 25 行）**，包含 `ok`、核心计数、关键诊断与输出文件路径。
+- 第三方外部进程（`dwg2dxf`、ODA、Blender）的冗长控制台输出全部重定向写入项目 `.forma_logs/` 目录，严禁刷屏污染 Harness 上下文。
+- `forma solve-check` 发现碰撞、挡门或承重墙误拆时，必须返回非零退出码（`exit 1`）并输出包含**具体毫米差值与周边富余空间修复建议（Actionable Diagnostics）**的结构化列表。

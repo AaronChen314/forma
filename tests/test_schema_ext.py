@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from hd.schema import (
+from forma.schema import (
     BaseShell,
     DimChainSpec,
     MepCircuit,

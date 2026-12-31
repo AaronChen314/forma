@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from hd.assets.normalizer import find_blender_binary
-from hd.millwork.spec import (
+from forma.assets.normalizer import find_blender_binary
+from forma.millwork.spec import (
     CabinetModuleSpec,
     ClearOpeningTag,
     CompiledMillwork,
@@ -23,7 +23,7 @@ from hd.millwork.spec import (
     UpperZoneSpec,
     WrapFrameSpec,
 )
-from hd.millwork.studio_runner import (
+from forma.millwork.studio_runner import (
     BPY_CABINET_STUDIO_PATH,
     SKP_LAYER_CARCASS,
     SKP_LAYER_DOORS,
@@ -35,7 +35,7 @@ from hd.millwork.studio_runner import (
 
 
 def _build_synthetic_curio_cabinet() -> CompiledMillwork:
-    """Construct a rich 1600x420x2400mm Old-Money curio cabinet directly from `hd.millwork.spec`."""
+    """Construct a rich 1600x420x2400mm Old-Money curio cabinet directly from `forma.millwork.spec`."""
     w_mm, d_mm, h_mm = 1600.0, 420.0, 2400.0
     spec = MillworkUnitSpec(
         unit_id="cab_living_curio_01",

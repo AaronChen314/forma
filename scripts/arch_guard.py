@@ -1,4 +1,4 @@
-"""Architecture guard checker for homedesign-kit.
+"""Architecture guard checker for forma.
 
 Enforces the 6 anti-over-engineering iron rules on all Python files under src/:
 1. Line count <= 300 lines per file under src/

@@ -61,7 +61,7 @@ def _write_minimal_skill_repo(root: Path) -> None:
         "# Coarse Model Staging\n\n"
         "## 1. 边界声明\n- 能做：生成粗模。\n- 严禁：挂载高模。\n\n"
         "## 2. 输入协议\n- `state.json`\n\n"
-        "## 3. 标准工具与 AI 自由发挥区\n- `hd shot-suite --mode coarse`\n\n"
+        "## 3. 标准工具与 AI 自由发挥区\n- `forma shot-suite --mode coarse`\n\n"
         "## 4. 交付目标与验收标准\n- `cameras.json`\n\n"
         "## 5. 按需参考\n- [cam_notes.md](references/cam_notes.md)\n",
         encoding="utf-8",
@@ -157,7 +157,7 @@ def test_skill_guard_rejects_cross_boundary_links_dead_links_and_legacy_sculta(t
         encoding="utf-8",
     )
     eng_md = tmp_path / "skills" / "mep-rules" / "SKILL.md"
-    eng_md.write_text(eng_md.read_text(encoding="utf-8") + "\n旧命令 hd clay-build 与 Sculta 残留。\n", encoding="utf-8")
+    eng_md.write_text(eng_md.read_text(encoding="utf-8") + "\n旧命令 forma clay-build 与 Sculta 残留。\n", encoding="utf-8")
 
     proc = subprocess.run(
         [sys.executable, str(REPO_ROOT / "scripts" / "skill_guard.py"), str(tmp_path)],

@@ -10,14 +10,14 @@ from pathlib import Path
 
 import pytest
 
-from hd.assets.normalizer import find_blender_binary
-from hd.exporters.clay_dae import compile_floor_clay_parts, export_clay_dae_and_hierarchy
-from hd.exporters.to_skp import export_skp_bridge
-from hd.millwork.compiler import compile_millwork_unit
-from hd.millwork.pipeline import run_millwork_unit_package
-from hd.millwork.presets_living import build_living_millwork_presets
-from hd.millwork.studio_runner import SKP_LAYER_CARCASS, SKP_LAYER_DOORS, build_standalone_cabinet_studio
-from hd.spatial.solver import load_scene, solve_scene
+from forma.assets.normalizer import find_blender_binary
+from forma.exporters.clay_dae import compile_floor_clay_parts, export_clay_dae_and_hierarchy
+from forma.exporters.to_skp import export_skp_bridge
+from forma.millwork.compiler import compile_millwork_unit
+from forma.millwork.pipeline import run_millwork_unit_package
+from forma.millwork.presets_living import build_living_millwork_presets
+from forma.millwork.studio_runner import SKP_LAYER_CARCASS, SKP_LAYER_DOORS, build_standalone_cabinet_studio
+from forma.spatial.solver import load_scene, solve_scene
 
 
 def _make_two_room_hierarchy_project(tmp_path: Path, multipart_glb: Path | None = None) -> Path:
@@ -107,7 +107,7 @@ def test_cabinet_studio_hierarchy_json_and_engine_guard(tmp_path: Path) -> None:
     hier_path = Path(str(res["hierarchy_json"]))
     assert hier_path.is_file()
     hier_doc = json.loads(hier_path.read_text(encoding="utf-8"))
-    assert hier_doc["schema"] == "hd_skp_hierarchy_v1"
+    assert hier_doc["schema"] == "forma_skp_hierarchy_v1"
     assert hier_doc["leaf_count"] == len(compiled.parts)
 
     leaves = list(hier_doc["leaves"].values())
@@ -145,7 +145,7 @@ def test_clay_dae_4level_hierarchy_segmented_walls_and_engine_guard(tmp_path: Pa
     assert "<vcount>4 4 4 4 4 4</vcount>" in dae_txt
 
     hier = json.loads(Path(str(skp_clay["hierarchy_json"])).read_text(encoding="utf-8"))
-    assert hier["schema"] == "hd_skp_hierarchy_v1"
+    assert hier["schema"] == "forma_skp_hierarchy_v1"
     leaves = list(hier["leaves"].values())
     dnames = {str(lv["display_name"]) for lv in leaves}
 
@@ -309,7 +309,7 @@ def test_segmented_walls_4level_hierarchy_and_multipart_glb(tmp_path: Path) -> N
 
 
 def test_blender_beam_clamped_to_ceiling_and_3level_collections(tmp_path: Path) -> None:
-    from hd.blender.build_floor import build_floor_via_blender
+    from forma.blender.build_floor import build_floor_via_blender
 
     blender_bin = find_blender_binary()
     if blender_bin is None:
@@ -353,7 +353,7 @@ print("PROBE_BEAM=" + json.dumps({"z_min": round(min(zs), 3), "z_max": round(max
 
 
 def test_workbench_diorama_and_section_stages(tmp_path: Path) -> None:
-    from hd.blender.render_suite import run_render_suite
+    from forma.blender.render_suite import run_render_suite
 
     state_path = _make_two_room_hierarchy_project(tmp_path)
 

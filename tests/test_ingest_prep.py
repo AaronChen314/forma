@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from hd.ingest.prep import parse_aspect, parse_corners, prep_non_cad_input, solve_perspective_coeffs
+from forma.ingest.prep import parse_aspect, parse_corners, prep_non_cad_input, solve_perspective_coeffs
 
 
 def test_pure_python_perspective_solver_identity_and_scale() -> None:

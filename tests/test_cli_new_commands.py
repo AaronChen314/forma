@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from hd.cli import main
-from hd.cli_parser import build_parser
+from forma.cli import main
+from forma.cli_parser import build_parser
 
 
 def _make_sample_project(tmp_path: Path) -> Path:
@@ -83,17 +83,17 @@ def _run_cli_json(capsys: pytest.CaptureFixture[str], argv: list[str]) -> dict[s
 def test_new_cli_subcommands_end_to_end(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     state_path = _make_sample_project(tmp_path)
 
-    # 1. hd palettes
+    # 1. forma palettes
     pal = _run_cli_json(capsys, ["palettes", "--project", str(tmp_path)])
     assert pal["ok"] is True
     assert "french_cream" in pal["palettes"]  # type: ignore[operator]
 
-    # 2. hd room-view (auto-solves align_top="soffit" -> 2600mm for kitchen!)
+    # 2. forma room-view (auto-solves align_top="soffit" -> 2600mm for kitchen!)
     rv = _run_cli_json(capsys, ["room-view", str(state_path), "--room", "r_kit"])
     assert rv["ok"] is True
     assert rv["soffit_z_mm"] == 2600.0
 
-    # 3. hd item-patch (insert lamp on_top_of a new sideboard or patch cabinet)
+    # 3. forma item-patch (insert lamp on_top_of a new sideboard or patch cabinet)
     patched = _run_cli_json(
         capsys,
         [
@@ -133,14 +133,14 @@ def test_new_cli_subcommands_end_to_end(tmp_path: Path, capsys: pytest.CaptureFi
     assert top_item["ok"] is True
     assert top_item["computed_transform"]["z_mm"] == 760.0  # type: ignore[index]
 
-    # 4. hd millwork-elevations
+    # 4. forma millwork-elevations
     elev_dir = tmp_path / "elevations"
     me = _run_cli_json(capsys, ["millwork-elevations", str(state_path), "-o", str(elev_dir)])
     assert me["ok"] is True
     assert me["elevation_wall_count"] == 1
     assert (elev_dir / "all_millwork_elevations.svg").is_file()
 
-    # 5. hd render-suite --script-only (single-angle & multi-angle --camera-style / --angles-per-room)
+    # 5. forma render-suite --script-only (single-angle & multi-angle --camera-style / --angles-per-room)
     rs_dir = tmp_path / "suite_out"
     rs = _run_cli_json(capsys, ["render-suite", str(state_path), "-o", str(rs_dir), "--stage", "both", "--script-only"])
     assert rs["ok"] is True
@@ -157,7 +157,7 @@ def test_new_cli_subcommands_end_to_end(tmp_path: Path, capsys: pytest.CaptureFi
     assert rs_m["angles_per_room"] == 2
     assert rs_m["view_count"] == 3  # birdseye + 2x r_kit
 
-    # 6. hd asset-library list/register/use
+    # 6. forma asset-library list/register/use
     fake_asset = tmp_path / "assets" / "om_test_lamp"
     fake_asset.mkdir(parents=True)
     (fake_asset / "om_test_lamp_norm.glb").write_bytes(b"glTFMock")
@@ -180,7 +180,7 @@ def test_new_cli_subcommands_end_to_end(tmp_path: Path, capsys: pytest.CaptureFi
     assert used["fast_copied"] is True
     assert (dst_assets / "om_test_lamp" / "om_test_lamp_norm.glb").is_file()
 
-    # 7. hd quote (Shanghai 3-tier quotation) & hd export --format quote
+    # 7. forma quote (Shanghai 3-tier quotation) & forma export --format quote
     exp_help = build_parser()._subparsers._group_actions[0].choices["export"].format_help()  # type: ignore[union-attr]
     assert "Comma-separated: dwg,skp,bom,quote or all" in exp_help
     qt_dir = tmp_path / "quote_out"
@@ -194,14 +194,14 @@ def test_new_cli_subcommands_end_to_end(tmp_path: Path, capsys: pytest.CaptureFi
     assert exp_qt["ok"] is True and "quote" in exp_qt and "dwg" not in exp_qt
 
 
-    # 7. hd millwork-studio --script-only (standalone decoupled cabinet studio, default human-verifiable gate)
+    # 7. forma millwork-studio --script-only (standalone decoupled cabinet studio, default human-verifiable gate)
     mw_dir = tmp_path / "mw_studio"
     mw = _run_cli_json(capsys, ["millwork-studio", "-o", str(mw_dir), "--unit", "01_", "--script-only"])
     assert mw["ok"] is True
     assert mw["unit_count"] == 1
     assert (mw_dir / "客厅木作独立深化工作台.html").is_file()
 
-    # 8. hd render-suite --stage cutaway --script-only & hd bundle + --verify-only
+    # 8. forma render-suite --stage cutaway --script-only & forma bundle + --verify-only
     cut_dir = tmp_path / "cut_out"
     cut = _run_cli_json(capsys, ["render-suite", str(state_path), "-o", str(cut_dir), "--stage", "cutaway", "--script-only"])
     assert cut["ok"] is True
@@ -220,6 +220,6 @@ def test_init_copies_bundled_skills_scripts_and_agents_md(tmp_path: Path, capsys
     res = _run_cli_json(capsys, ["init", str(proj)])
     assert res["ok"] is True
     assert set(["skills", "scripts", "AGENTS.md"]).issubset(set(res["bundled_copied"]))  # type: ignore[arg-type]
-    assert (proj / "skills" / "homedesign-master" / "SKILL.md").is_file()
+    assert (proj / "skills" / "forma-master" / "SKILL.md").is_file()
     assert (proj / "scripts" / "arch_guard.py").is_file()
     assert (proj / "AGENTS.md").is_file()

@@ -10,13 +10,13 @@ from pathlib import Path
 import ezdxf
 import pytest
 
-import hd.dwg.converter as conv_mod
-import hd.spatial.room_slice as rs_mod
-from hd.dwg.converter import ensure_dxf
-from hd.dwg.parser import parse_dwg_sheet
-from hd.dwg.query_candidates import parse_bbox_mm, query_candidates
-from hd.spatial.batch_patch import batch_patch_items
-from hd.spatial.room_slice import inspect_room_slice
+import forma.dwg.converter as conv_mod
+import forma.spatial.room_slice as rs_mod
+from forma.dwg.converter import ensure_dxf
+from forma.dwg.parser import parse_dwg_sheet
+from forma.dwg.query_candidates import parse_bbox_mm, query_candidates
+from forma.spatial.batch_patch import batch_patch_items
+from forma.spatial.room_slice import inspect_room_slice
 
 
 def _write_sample_dxf(path: Path) -> Path:

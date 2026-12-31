@@ -9,9 +9,9 @@ from pathlib import Path
 
 from shapely.geometry import Point, Polygon
 
-from hd.spatial.geom import door_swing_polygon, item_polygon
-from hd.spatial.solver import load_scene, solve_scene
-from hd.spatial.validator import run_solve_check
+from forma.spatial.geom import door_swing_polygon, item_polygon
+from forma.spatial.solver import load_scene, solve_scene
+from forma.spatial.validator import run_solve_check
 
 
 def test_layout_svg_white_bg_fused_walls_cad_openings_and_polylabel(tmp_path: Path) -> None:
@@ -218,8 +218,8 @@ def test_layout_svg_l_corner_window_and_sliding_door(tmp_path: Path) -> None:
 
 
 def test_cad_item_symbols_all_subtypes_and_overlay_mode() -> None:
-    from hd.dwg.item_symbols import render_item_symbol
-    from hd.schema import PlacementSpec, SceneItem, Transform3D
+    from forma.dwg.item_symbols import render_item_symbol
+    from forma.schema import PlacementSpec, SceneItem, Transform3D
 
     sy = lambda y: 5000.0 - y  # noqa: E731
     sx = lambda x: x + 1000.0  # noqa: E731
@@ -279,8 +279,8 @@ def test_cad_item_symbols_all_subtypes_and_overlay_mode() -> None:
 
 
 def test_fused_countertops_showers_sills_curtains_and_feature_wall() -> None:
-    from hd.dwg.item_symbols import render_fused_countertops, render_item_symbol
-    from hd.schema import PlacementSpec, SceneItem, Transform3D
+    from forma.dwg.item_symbols import render_fused_countertops, render_item_symbol
+    from forma.schema import PlacementSpec, SceneItem, Transform3D
 
     sy = lambda y: 5000.0 - y  # noqa: E731
     sx = lambda x: x + 200.0  # noqa: E731
@@ -317,10 +317,10 @@ def test_fused_countertops_showers_sills_curtains_and_feature_wall() -> None:
 
 
 def test_polygon_mm_wedge_walls_feature_slats_and_exporters(tmp_path: Path) -> None:
-    from hd.dwg.item_symbols import render_item_symbol
-    from hd.exporters.to_dwg import export_layered_dxf
-    from hd.exporters.to_skp import export_skp_bridge
-    from hd.schema import PlacementSpec, SceneItem, Transform3D
+    from forma.dwg.item_symbols import render_item_symbol
+    from forma.exporters.to_dwg import export_layered_dxf
+    from forma.exporters.to_skp import export_skp_bridge
+    from forma.schema import PlacementSpec, SceneItem, Transform3D
 
     sy = lambda y: 5000.0 - y  # noqa: E731
     # Trapezoidal slatted headboard feature wall (slanted north edge from y=2200 down to y=2050)
@@ -374,8 +374,8 @@ def test_polygon_mm_wedge_walls_feature_slats_and_exporters(tmp_path: Path) -> N
 
 
 def test_explicit_item_symbol_and_open_shelf() -> None:
-    from hd.dwg.item_symbols import render_item_symbol
-    from hd.schema import CabinetLOD200, PlacementSpec, SceneItem, Transform3D
+    from forma.dwg.item_symbols import render_item_symbol
+    from forma.schema import CabinetLOD200, PlacementSpec, SceneItem, Transform3D
 
     sy = lambda y: 5000.0 - y  # noqa: E731
     # Generic English/plain names driven strictly by explicit `symbol` + `front_style`

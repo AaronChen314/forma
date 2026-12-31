@@ -9,9 +9,9 @@ import xml.etree.ElementTree as ET
 
 import ezdxf
 
-from hd.millwork.panel_sheets_dxf import CNC_LAYERS, export_panel_drawings_dxf
-from hd.millwork.panel_sheets_svg import render_panel_drawings_svg
-from hd.millwork.panel_spec import (
+from forma.millwork.panel_sheets_dxf import CNC_LAYERS, export_panel_drawings_dxf
+from forma.millwork.panel_sheets_svg import render_panel_drawings_svg
+from forma.millwork.panel_spec import (
     BoardDrillHole,
     BoardGroove,
     CompiledPanelPackage,

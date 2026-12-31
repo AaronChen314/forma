@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from hd.exporters.to_bundle import export_project_bundle, verify_bundle_integrity
+from forma.exporters.to_bundle import export_project_bundle, verify_bundle_integrity
 
 _TINY_PNG = (
     b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"

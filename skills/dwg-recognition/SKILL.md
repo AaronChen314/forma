@@ -7,13 +7,13 @@ description: "[效果图主链路] 非标 DWG/DXF 1:1 几何解析、局部切�
 
 ## 1. 边界声明
 
-- **能做**：调用 `hd inspect-dwg` 与 `hd parse-dwg` 提取 CAD 图元，基于 `candidates_summary.json`、`preview_1to1.png` 与 `hd query-candidates --bbox` 局部切片消歧，构建 `base/base_shell.json` 或还原既有方案并通过叠图荧光对账。
+- **能做**：调用 `forma inspect-dwg` 与 `forma parse-dwg` 提取 CAD 图元，基于 `candidates_summary.json`、`preview_1to1.png` 与 `hd query-candidates --bbox` 局部切片消歧，构建 `base/base_shell.json` 或还原既有方案并通过叠图荧光对账。
 - **严禁**：**严禁全文读取 `candidates.json`**；严禁硬编码图层白名单丢弃图元；严禁用阶梯矩形硬凑斜墙三角形。
 
 ## 2. 输入协议
 
 - `inputs/` 下的原始 `.dwg` / `.dxf`；
-- `hd inspect-dwg` 选定的 `sheet_id`，及 `hd parse-dwg` 产出的 `preview_1to1.png`、`annotated.png` 与 `candidates_summary.json`。
+- `forma inspect-dwg` 选定的 `sheet_id`，及 `forma parse-dwg` 产出的 `preview_1to1.png`、`annotated.png` 与 `candidates_summary.json`。
 
 ## 3. 标准作业与 AI 自由发挥区
 
@@ -31,14 +31,14 @@ description: "[效果图主链路] 非标 DWG/DXF 1:1 几何解析、局部切�
    - 录入主干 `dim_chains` 与 `expected_area_m2`；多层分层存 `base/<level>/base_shell.json`；推断承重墙标 `bearing_source: "inferred"`，存疑洞口标 `unsure: true` 并记入 `uncertainties`。
 4. **1:1 叠图与荧光对准门禁（底图 & 既有方案还原必跑）**：
    ```bash
-   hd overlay <raw.dwg|dxf> --sheet <base_sheet> --base base/base_shell.json -o base/overlay/
+   forma overlay <raw.dwg|dxf> --sheet <base_sheet> --base base/base_shell.json -o base/overlay/
    # 还原同 DWG 既有方案子图：加 --align-to-base 统一坐标系，定稿跑 --state 荧光对准
-   hd parse-dwg <raw.dwg|dxf> --sheet <plan_sheet> --align-to-base base/base_shell.json -o inputs/parsed_<plan_sheet>
-   hd overlay <raw.dwg|dxf> --sheet <plan_sheet> --base base/base_shell.json --state variants/<v>/state.json -o variants/<v>/overlay/
+   forma parse-dwg <raw.dwg|dxf> --sheet <plan_sheet> --align-to-base base/base_shell.json -o inputs/parsed_<plan_sheet>
+   forma overlay <raw.dwg|dxf> --sheet <plan_sheet> --base base/base_shell.json --state variants/<v>/state.json -o variants/<v>/overlay/
    ```
    - 优先读 `_qa_overlay*.jpg` 与荧光差分图 `unmodeled_diff.png`：还原须遵照原图几何事实，不默认定制柜均为正交矩形，直至荧光漏线清零。
 
 ## 4. 交付目标与验收标准
 
-- 落盘 `base/base_shell.json`，运行 `hd solve-check` 尺寸链与标称面积对账闭合；
-- `hd overlay` 达成 `wall_hatch_recall >= 0.98`，且 `_qa_overlay*.jpg` 四象限核验承重墙、隔墙与门窗洞口零偏移。
+- 落盘 `base/base_shell.json`，运行 `forma solve-check` 尺寸链与标称面积对账闭合；
+- `forma overlay` 达成 `wall_hatch_recall >= 0.98`，且 `_qa_overlay*.jpg` 四象限核验承重墙、隔墙与门窗洞口零偏移。

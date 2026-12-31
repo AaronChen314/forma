@@ -1,4 +1,4 @@
-"""Skill specification and boundary guard for homedesign-kit (6 iron rules)."""
+"""Skill specification and boundary guard for forma (6 iron rules)."""
 
 from __future__ import annotations
 

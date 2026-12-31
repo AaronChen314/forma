@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from hd.spatial.validator import run_solve_check
+from forma.spatial.validator import run_solve_check
 
 
 def _make_rule_project(

@@ -8,9 +8,9 @@ import xml.etree.ElementTree as ET
 
 import ezdxf
 
-from hd.millwork.shop_drawing_dxf import MILLWORK_LAYERS, VIEW_TITLES, export_millwork_shop_dxf
-from hd.millwork.shop_drawing_svg import render_millwork_shop_svg
-from hd.millwork.spec import (
+from forma.millwork.shop_drawing_dxf import MILLWORK_LAYERS, VIEW_TITLES, export_millwork_shop_dxf
+from forma.millwork.shop_drawing_svg import render_millwork_shop_svg
+from forma.millwork.spec import (
     CabinetModuleSpec,
     ClearOpeningTag,
     CompiledMillwork,

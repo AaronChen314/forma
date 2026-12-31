@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from hd.quotation.rate_card_sh import load_shanghai_rate_card
-from hd.quotation.takeoff import compute_hardscape_and_material_takeoff
-from hd.schema import (
+from forma.quotation.rate_card_sh import load_shanghai_rate_card
+from forma.quotation.takeoff import compute_hardscape_and_material_takeoff
+from forma.schema import (
     BaseShell,
     CabinetLOD200,
     Opening,
@@ -19,7 +19,7 @@ from hd.schema import (
     VariantState,
     Wall,
 )
-from hd.spatial.solver import ResolvedScene, load_scene, room_target_soffit_mm, solve_scene
+from forma.spatial.solver import ResolvedScene, load_scene, room_target_soffit_mm, solve_scene
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 

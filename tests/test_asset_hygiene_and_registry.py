@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-import hd.assets.normalizer as norm_mod
-from hd.assets.normalizer import find_blender_binary, parse_size_mm, prep_asset
-from hd.assets.registry import (
+import forma.assets.normalizer as norm_mod
+from forma.assets.normalizer import find_blender_binary, parse_size_mm, prep_asset
+from forma.assets.registry import (
     default_library_dir,
     register_verified_asset,
     search_verified_library,

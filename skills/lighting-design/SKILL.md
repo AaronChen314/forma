@@ -79,7 +79,7 @@ description: "[工程深化专项·纯效果图流禁读] 住宅照明国标、�
 
 ## 三、水电管线、变压器检修与木作配合施工强条（必查告警项）
 
-深化 `VariantState.mep` 与施工图时，必须逐条通过以下 **6 大施工硬性审计**（由 `scripts/check_lighting_and_mep.py` 与 `hd solve-check` 联合守护）：
+深化 `VariantState.mep` 与施工图时，必须逐条通过以下 **6 大施工硬性审计**（由 `scripts/check_lighting_and_mep.py` 与 `forma solve-check` 联合守护）：
 
 1. **强弱电防干扰与「强电越过弱电」正交锡箔屏蔽铁律（`GB 51348-2019` / `GB 50311`）**：
    - **平行净距**：220V 强电线管与网线/电视/音箱弱电线管平行敷设时，水平/竖向净距必须 **`≥ 300mm`**（强弱电箱间距亦 `≥ 300mm`）；
@@ -112,16 +112,16 @@ description: "[工程深化专项·纯效果图流禁读] 住宅照明国标、�
 
 ```bash
 # 1. 运行全屋基础空间与国标水电门禁
-hd solve-check variants/<v>/state.json
+forma solve-check variants/<v>/state.json
 
 # 2. 运行全屋自然采光 + 逐点照度场模拟 + 无主灯与强弱电交叉屏蔽施工审计（产出热力图与施工方案）
 python scripts/check_lighting_and_mep.py variants/<v>/state.json -o variants/<v>/lighting_audit/
 
 # 3. 渲染 3D Cycles 物理 IES 光追成片核验三维洗墙小山丘光斑与材质反射
-hd render-suite variants/<v>/state.json --stage pbr --samples 64 -o variants/<v>/renders_pbr/
+forma render-suite variants/<v>/state.json --stage pbr --samples 64 -o variants/<v>/renders_pbr/
 
 # 4. 导出 04_天花吊顶与灯具图 + 06_水电点位与回路图 (.dxf/.dwg) 与全案报价
-hd export variants/<v>/state.json --format all
+forma export variants/<v>/state.json --format all
 ```
 
 审阅 `variants/<v>/lighting_audit/` 产出的三份核心交付物：

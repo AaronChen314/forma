@@ -18,7 +18,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from hd.assets.normalizer import find_blender_binary  # noqa: E402
+from forma.assets.normalizer import find_blender_binary  # noqa: E402
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png"}
 
@@ -647,7 +647,7 @@ def build_pbr_maps(
     if not (40 <= quality <= 100):
         raise ValueError(f"--quality must be in 40..100, got {quality}")
 
-    log_dir = tex_dir / ".hd_logs"
+    log_dir = tex_dir / ".forma_logs"
     log_dir.mkdir(parents=True, exist_ok=True)
     script_path = log_dir / "bpy_build_pbr_maps.py"
     job_path = log_dir / "pbr_maps_job.json"

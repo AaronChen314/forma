@@ -8,27 +8,27 @@ from pathlib import Path
 
 from shapely.geometry import LineString, Point, Polygon
 
-from hd.assets.bpy_norm_template import render_norm_bpy_script
-from hd.blender.auto_render import _build_tall_occluders, _frustum_occlusion_area, compute_camera_pose, render_blend_view
-from hd.blender.build_floor import build_floor_via_blender, build_fused_wall_data, build_fused_wall_shells
-from hd.spatial.geom import item_polygon
-from hd.spatial.solver import load_scene, solve_scene
+from forma.assets.bpy_norm_template import render_norm_bpy_script
+from forma.blender.auto_render import _build_tall_occluders, _frustum_occlusion_area, compute_camera_pose, render_blend_view
+from forma.blender.build_floor import build_floor_via_blender, build_fused_wall_data, build_fused_wall_shells
+from forma.spatial.geom import item_polygon
+from forma.spatial.solver import load_scene, solve_scene
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-BPY_RUNNER = REPO_ROOT / "src" / "hd" / "blender" / "bpy_runner.py"
-BPY_BEVEL = REPO_ROOT / "src" / "hd" / "blender" / "bpy_bevel.py"
-BPY_HARDSCAPE = REPO_ROOT / "src" / "hd" / "blender" / "bpy_hardscape.py"
-BPY_PBR = REPO_ROOT / "src" / "hd" / "blender" / "bpy_pbr.py"
-BPY_ITEMS = REPO_ROOT / "src" / "hd" / "blender" / "bpy_items.py"
-BPY_MILLWORK = REPO_ROOT / "src" / "hd" / "blender" / "bpy_millwork.py"
-BPY_BAYS = REPO_ROOT / "src" / "hd" / "blender" / "bpy_bays.py"
-BPY_ASSET_LOADER = REPO_ROOT / "src" / "hd" / "blender" / "bpy_asset_loader.py"
-BPY_GROUPS = REPO_ROOT / "src" / "hd" / "blender" / "bpy_groups.py"
-BPY_MEP = REPO_ROOT / "src" / "hd" / "blender" / "bpy_mep.py"
-BPY_SKP = REPO_ROOT / "src" / "hd" / "blender" / "bpy_skp.py"
-BPY_SUITE_RENDER = REPO_ROOT / "src" / "hd" / "blender" / "bpy_suite_render.py"
-BPY_CABINET_STUDIO = REPO_ROOT / "src" / "hd" / "millwork" / "bpy_cabinet_studio.py"
-BPY_NORM_TEMPLATE = REPO_ROOT / "src" / "hd" / "assets" / "bpy_norm_template.py"
+BPY_RUNNER = REPO_ROOT / "src" / "forma" / "blender" / "bpy_runner.py"
+BPY_BEVEL = REPO_ROOT / "src" / "forma" / "blender" / "bpy_bevel.py"
+BPY_HARDSCAPE = REPO_ROOT / "src" / "forma" / "blender" / "bpy_hardscape.py"
+BPY_PBR = REPO_ROOT / "src" / "forma" / "blender" / "bpy_pbr.py"
+BPY_ITEMS = REPO_ROOT / "src" / "forma" / "blender" / "bpy_items.py"
+BPY_MILLWORK = REPO_ROOT / "src" / "forma" / "blender" / "bpy_millwork.py"
+BPY_BAYS = REPO_ROOT / "src" / "forma" / "blender" / "bpy_bays.py"
+BPY_ASSET_LOADER = REPO_ROOT / "src" / "forma" / "blender" / "bpy_asset_loader.py"
+BPY_GROUPS = REPO_ROOT / "src" / "forma" / "blender" / "bpy_groups.py"
+BPY_MEP = REPO_ROOT / "src" / "forma" / "blender" / "bpy_mep.py"
+BPY_SKP = REPO_ROOT / "src" / "forma" / "blender" / "bpy_skp.py"
+BPY_SUITE_RENDER = REPO_ROOT / "src" / "forma" / "blender" / "bpy_suite_render.py"
+BPY_CABINET_STUDIO = REPO_ROOT / "src" / "forma" / "millwork" / "bpy_cabinet_studio.py"
+BPY_NORM_TEMPLATE = REPO_ROOT / "src" / "forma" / "assets" / "bpy_norm_template.py"
 
 
 def test_bpy_runner_imports_only_stdlib_and_blender() -> None:
@@ -342,9 +342,9 @@ def test_multi_item_camera_scoring_and_open_shelf_symbols(tmp_path: Path) -> Non
 
 
 def test_asset_catalog_search_and_resolved_glb_binding(tmp_path: Path, monkeypatch) -> None:
-    import hd.assets.catalog as cat_mod
-    from hd.blender.build_floor import _attach_asset_paths
-    from hd.cli import main as cli_main
+    import forma.assets.catalog as cat_mod
+    from forma.blender.build_floor import _attach_asset_paths
+    from forma.cli import main as cli_main
 
     def _fake_json(url: str, timeout: float = 20.0) -> dict[str, object]:
         if "search" in url:
@@ -389,10 +389,10 @@ def test_photorealism_4_pillars_bevel_pbr_agx_ies_and_asset_fallback(tmp_path: P
     import subprocess
     import sys
 
-    from hd.assets.normalizer import find_blender_binary
-    from hd.blender.render_suite import run_render_suite
+    from forma.assets.normalizer import find_blender_binary
+    from forma.blender.render_suite import run_render_suite
 
-    blender_src = REPO_ROOT / "src" / "hd" / "blender"
+    blender_src = REPO_ROOT / "src" / "forma" / "blender"
     if str(blender_src) not in sys.path:
         sys.path.insert(0, str(blender_src))
     import bpy_bays  # type: ignore[import-not-found]
@@ -579,9 +579,9 @@ def test_curtain_pockets_monolithic_counter_wallback_cam_and_gobo(tmp_path: Path
     import subprocess
     import sys
 
-    from hd.assets.normalizer import find_blender_binary
-    from hd.blender.hardscape_prep import build_hardscape_data
-    from hd.blender.render_suite import run_render_suite
+    from forma.assets.normalizer import find_blender_binary
+    from forma.blender.hardscape_prep import build_hardscape_data
+    from forma.blender.render_suite import run_render_suite
 
     base_dir = tmp_path / "base"
     var_dir = tmp_path / "variants" / "v1"
@@ -740,7 +740,7 @@ def test_curtain_pockets_monolithic_counter_wallback_cam_and_gobo(tmp_path: Path
     if blender_bin is None:
         return
 
-    blender_src = REPO_ROOT / "src" / "hd" / "blender"
+    blender_src = REPO_ROOT / "src" / "forma" / "blender"
     resolved_json = suite_dir / "scene.resolved.json"
     probe_blend = tmp_path / "round2_probe.blend"
     probe_code = f"""
@@ -829,7 +829,7 @@ print("ROUND2_PROBE=" + json.dumps({{
 def test_fast_workbench_clay_and_anticurtain_narrow_cameras(tmp_path: Path) -> None:
     import math
 
-    suite_src = (REPO_ROOT / "src" / "hd" / "blender" / "bpy_suite_render.py").read_text(encoding="utf-8")
+    suite_src = (REPO_ROOT / "src" / "forma" / "blender" / "bpy_suite_render.py").read_text(encoding="utf-8")
     assert "PURE_CLAY_COLORS" in suite_src
     assert 'job.get("clay_engine", "workbench")' in suite_src
     assert "_configure_workbench_cutaway(scene, pure_clay=True)" in suite_src

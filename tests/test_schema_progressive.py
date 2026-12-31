@@ -1,12 +1,12 @@
-"""Unit tests for progressive Schema disclosure (`hd schema [topic]`)."""
+"""Unit tests for progressive Schema disclosure (`forma schema [topic]`)."""
 
 from __future__ import annotations
 
 import json
 import pytest
 
-from hd.cli import main as cli_main
-from hd.schema_inspect import TOPIC_SUMMARIES, inspect_schema_topic
+from forma.cli import main as cli_main
+from forma.schema_inspect import TOPIC_SUMMARIES, inspect_schema_topic
 
 
 def test_progressive_schema_outline_and_all_topics(capsys: pytest.CaptureFixture[str]) -> None:

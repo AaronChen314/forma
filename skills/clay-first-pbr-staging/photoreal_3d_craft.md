@@ -1,6 +1,6 @@
 # 照片级室内 3D 建模与 Cycles 物理光追工程速查手册 (`photoreal_3d_craft.md`)
 
-本手册沉淀 `homedesign-kit` (`hd`) 从「初步 CG 塑料感/纸盒感」进阶至「杂志级照片写实感（对标 3ds Max + Corona）」的核心几何参数、4K 微观材质节点配方、三级 `IES` 光域网辐射标定值与 Blender 4.x/5.x 无头管线避坑准则。
+本手册沉淀 `forma` (`forma`) 从「初步 CG 塑料感/纸盒感」进阶至「杂志级照片写实感（对标 3ds Max + Corona）」的核心几何参数、4K 微观材质节点配方、三级 `IES` 光域网辐射标定值与 Blender 4.x/5.x 无头管线避坑准则。
 
 ---
 
@@ -23,7 +23,7 @@
 
 消除「CG 塑料感」的核心，是用 **真实摄影测量扫描（Photogrammetry Scanned）4K/3K 微观法线凹凸（`_nor`）+ 微观粗糙度对比（`_rough`）+ 世界坐标 3D 表面微瑕（`Surface Imperfections`）+ 掠射角织物绒毛（`Sheen`）+ 多层介质清漆（`Coat`）** 替代程序化噪点与纯色漫反射。真实 CC0 扫描贴图拉取、线性空间校色与植物纹雕塑羊毛毯合成统一使用 [scripts/fetch_scanned_pbr.py](../../scripts/fetch_scanned_pbr.py)（辅以 [scripts/build_pbr_maps.py](../../scripts/build_pbr_maps.py) 维护手工泽利格方砖与奢石矿脉）。
 
-### 1. 主材 Principled BSDF 通道标定表（`src/hd/blender/bpy_pbr.py`）
+### 1. 主材 Principled BSDF 通道标定表（`src/forma/blender/bpy_pbr.py`）
 
 | 材质键 (`key`) | 贴图词干与扫描源 | 平铺尺度 (`repeat_m`) | `Roughness` | `Normal` 强度 | `Coat` `(Weight, Rough)` | `Sheen` `(Weight, Rough)` | 微观物理特征要点 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -79,7 +79,7 @@
    - **原因**：若 `<project>/assets/textures/` 残留早期低清贴图，按整目录优先查找会屏蔽 `textures_library/textures/` 的 4K 升级图。
    - **修复**：`bpy_pbr.py` 采用 `_resolve_tex(tex_dir, fname)` **按单文件名逐级回退**，项目无自定义覆写时无需在项目内冗余拷贝贴图。
 5. **纯 Blender 脚本依赖隔离红线（由 `test_blender_pipeline.py` AST 守护）**：
-   - `src/` 下所有 `bpy_*.py` 运行于系统 Blender 内置 Python，**严禁 `import hd`、`pydantic`、`shapely` 或 `ezdxf`**，仅允许使用 Python 标准库、`bpy / bmesh / mathutils` 及同目录 `bpy_*.py` 模块；一切 Shapely 布尔切墙与相机防遮挡计算必须在 `.venv` 侧预解算为 JSON 后传入。
+   - `src/` 下所有 `bpy_*.py` 运行于系统 Blender 内置 Python，**严禁 `import forma`、`pydantic`、`shapely` 或 `ezdxf`**，仅允许使用 Python 标准库、`bpy / bmesh / mathutils` 及同目录 `bpy_*.py` 模块；一切 Shapely 布尔切墙与相机防遮挡计算必须在 `.venv` 侧预解算为 JSON 后传入。
 6. **凹多边形水平挤出封顶黑三角伪影根治（`tessellate_polygon` + 水平面禁平滑）**：
    - **现象**：带窗帘盒凹口或 L/U 转角的吊顶顶板/底板在 Cycles 光追下出现巨大黑色斜楔三角伪影。
    - **原因**：① 2D 多边形绕序为顺时针时底面初态法线朝下，`bmesh.ops.triangulate(..., ngon_method="EAR_CLIP")` 在翻转法线前把凹角当凸角跨空拉弦；② 对 `90°` 直角边缘开启无角度保护的 `use_smooth = True` 或错误 `harden_normals` 导致水平大面顶点插值法线歪斜触发阴影终结线黑斑。

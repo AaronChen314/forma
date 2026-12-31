@@ -8,7 +8,7 @@ description: "[3D素材独立管线] 独立单品看图建模、自动减面净�
 ## 1. 边界声明
 
 - **能做**：作为可独立调用或由主链路 Step 8 旁路触发的 3D 素材管线，输入单品图片与目标毫米尺寸，按器型选择 Image-to-3D 或独立沙盒轻量 `bpy` 脚本生成 `.glb`，执行网格材质自动净化、四向正交核验并注册入 `assets_library/`。
-- **严禁**：严禁直接在全屋主场景 `.blend` 内编写单品试验脚本污染主文件；严禁跳过 `hd asset-prep` 自动净化与 `_quad_preview.png` 肉眼核验直接将原始生成模型盲挂入场景。
+- **严禁**：严禁直接在全屋主场景 `.blend` 内编写单品试验脚本污染主文件；严禁跳过 `forma asset-prep` 自动净化与 `_quad_preview.png` 肉眼核验直接将原始生成模型盲挂入场景。
 
 ## 2. 输入协议
 
@@ -22,7 +22,7 @@ description: "[3D素材独立管线] 独立单品看图建模、自动减面净�
    - **规则几何与硬质结构（茶几、中古边柜、餐桌、极简落地灯/吊灯）**：在**全新独立空 `.blend` 沙盒**（如 `<project>/assets/_sandbox/<asset_id>_raw.py`）中自由编写 `< 120` 行单品 `bpy` 脚本构建倒角结构与 PBR 材质，导出原始 `.glb`。
 2. **强制执行自动减面净化与四向正交朝向体检**：
    ```bash
-   hd asset-prep <raw_model.glb> --id <asset_id> --size W,D,H \
+   forma asset-prep <raw_model.glb> --id <asset_id> --size W,D,H \
      --align-front <0|90|180|270> [--preserve-xy-aspect] -o <project>/assets
    ```
    - 自动剥离杂散毛发曲线、修复错误 `Alpha=0` 透明破面、自愈贴图丢失纯黑 `(0,0,0)` 材质并减面至 `<= 18,000` 面，输出 `hygiene_report.json`；
@@ -33,7 +33,7 @@ description: "[3D素材独立管线] 独立单品看图建模、自动减面净�
      - 若朝向偏转，调整 `--align-front` 毫秒级重跑修正；正圆茶几/灯具必加 `--preserve-xy-aspect`。
 3. **永久注册沉淀至跨项目共享白名单库**：
    ```bash
-   hd asset-library register --asset-dir <project>/assets/<asset_id> \
+   forma asset-library register --asset-dir <project>/assets/<asset_id> \
      --category <cat> --tags "verified,<style>,<cat>" --notes "<器型简述>"
    ```
 

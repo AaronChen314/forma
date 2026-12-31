@@ -7,8 +7,8 @@ import json
 import sys
 from pathlib import Path
 
-from hd.quotation.engine import run_shanghai_quotation
-from hd.spatial.validator import run_solve_check
+from forma.quotation.engine import run_shanghai_quotation
+from forma.spatial.validator import run_solve_check
 
 
 def _discover_variants(projects_root: Path) -> list[Path]:
@@ -83,7 +83,7 @@ def run_benchmark(projects_root: Path, out_dir: Path) -> dict[str, object]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Run regression benchmark across accepted home_design projects.")
+    ap = argparse.ArgumentParser(description="Run regression benchmark across accepted forma projects.")
     ap.add_argument("--projects", type=Path, default=Path("projects"))
     ap.add_argument("--out", type=Path, default=Path(".bench"))
     args = ap.parse_args(argv)

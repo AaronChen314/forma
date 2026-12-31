@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from hd.exporters.to_bundle import export_project_bundle, verify_bundle_integrity
-from hd.millwork.pipeline import run_millwork_studio
+from forma.exporters.to_bundle import export_project_bundle, verify_bundle_integrity
+from forma.millwork.pipeline import run_millwork_studio
 
 _TINY_PNG = (
     b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
@@ -167,7 +167,7 @@ def test_export_project_bundle_and_link_verifier(tmp_path: Path) -> None:
     (exp_dir / "scene.blend").write_bytes(b"BLENDER-v400")
     (tex_dir / "smoked_walnut.png").write_bytes(_TINY_PNG)
     (exp_dir / "import_to_skp.rb").write_text(
-        'hd_run_import = lambda do\n'
+        'forma_run_import = lambda do\n'
         '  model = Sketchup.active_model\n'
         '  dae_file = "/Users/hardcoded/abs/path/v1_demo_model.dae"\n'
         '  model.import(dae_file, false)\n'

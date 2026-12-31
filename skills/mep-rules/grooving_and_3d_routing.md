@@ -1,6 +1,6 @@
 # 家装水电「先开槽、后排管」三维布管工艺与纯物理算量手册 (`grooving_and_3d_routing`)
 
-本手册是 [`mep-rules`](SKILL.md) 的管路铺设深化篇，吸收建筑机电空间分层配额法（Zone Allocation）、管综碰撞分级让步序（Clash Triage）与国内高标准「三维水电弹线交底」工艺，指导 AI 在**不依赖黑盒自动寻路猜测**的前提下，基于 `hd room-view` 精确标尺正向规划清晰、可施工、可三维交底且算量 1:1 闭合的水电槽道（`MepGroove`）与管线（`MepRun`）。
+本手册是 [`mep-rules`](SKILL.md) 的管路铺设深化篇，吸收建筑机电空间分层配额法（Zone Allocation）、管综碰撞分级让步序（Clash Triage）与国内高标准「三维水电弹线交底」工艺，指导 AI 在**不依赖黑盒自动寻路猜测**的前提下，基于 `forma room-view` 精确标尺正向规划清晰、可施工、可三维交底且算量 1:1 闭合的水电槽道（`MepGroove`）与管线（`MepRun`）。
 
 > **三大工程边界铁律**：
 > 1. **前置未锁不动工（缺失必问，严禁盲猜点位与电箱）**：强弱电箱、总水阀/热水器、吊顶范围、中央空调/新风/地暖方案以及灯光与插座点位均属管路铺设的**刚性上游输入**（且强弱电箱、入户水阀等土建点位一般绝不随意挪动）。底图或用户未给出前，**必须先按 [`SKILL.md` 第零节](SKILL.md) 向用户提问确认，严禁瞎猜坐标直接开槽排管**。
@@ -55,7 +55,7 @@
 
 ### 2. AI 零三角函数幻觉的声明式写法（`MepGroove` → `MepRun`）
 
-规划前先运行 `hd room-view variants/<v>/state.json --room <room_id>` 获取该房间每面墙的 `id`、`length_mm`、`load_bearing`、洞口 `[offset_mm, offset_mm + width_mm]` 与定制柜位置：
+规划前先运行 `forma room-view variants/<v>/state.json --room <room_id>` 获取该房间每面墙的 `id`、`length_mm`、`load_bearing`、洞口 `[offset_mm, offset_mm + width_mm]` 与定制柜位置：
 
 1. **第一步：用沿墙一维标尺 `u_mm` 声明墙槽 `MepGroove`（免手算墙法向厚度）**
    - 墙槽只需填：`wall_id`、`room_id`（指定朝哪间房的墙皮开槽）、起点 `(u0_mm, z0_mm)` 与终点 `(u1_mm, z1_mm)`（`u` 为沿墙从 `wall.start` 起算的毫米距离，垂直立槽令 `u0_mm == u1_mm`）：
@@ -121,12 +121,12 @@
 
 ## 四、三维隐蔽工程交底审片与纯物理算量（QTO）门禁
 
-1. **双视图必检（2D `mep_layout_2d.png` + 3D `hd render-suite --stage mep`）**：
-   - 运行 `hd solve-check variants/<v>/state.json` 清零全部 `MEP_*` 红线报错，目视检查自动生成的 `mep_layout_2d.png`；
-   - 运行 `hd render-suite variants/<v>/state.json --stage mep` 生成**三维毛坯开槽布管交底图**（浅暖灰毛坯墙地 + 深灰切槽与 86 底盒 + `18%` 半透明幽灵柜体/洁具参考框 + 带 `R=60mm` 活线圆角与过桥弯的分色圆管），逐房核对：
+1. **双视图必检（2D `mep_layout_2d.png` + 3D `forma render-suite --stage mep`）**：
+   - 运行 `forma solve-check variants/<v>/state.json` 清零全部 `MEP_*` 红线报错，目视检查自动生成的 `mep_layout_2d.png`；
+   - 运行 `forma render-suite variants/<v>/state.json --stage mep` 生成**三维毛坯开槽布管交底图**（浅暖灰毛坯墙地 + 深灰切槽与 86 底盒 + `18%` 半透明幽灵柜体/洁具参考框 + 带 `R=60mm` 活线圆角与过桥弯的分色圆管），逐房核对：
      - ① 墙内立管是否 100% 嵌在暗灰墙槽内（无脱槽悬空穿墙 `MEP_PIPE_OUTSIDE_WALL_GROOVE`）；
      - ② 有无斜拉飞线、承重墙长横槽或湿区电管走地；
      - ③ 幽灵柜体/床头柜/门扇是否遮挡 86 开关插座盒，冷热水口是否正对水槽仓/台盆仓净空。
-2. **SketchUp 可开关交底图层与纯物理 BOM 闭环（`hd export`）**：
-   - `hd export --format skp,dwg,bom` 自动将三维槽道、86 底盒与分色管线归入 SketchUp 独立图层 **`07_隐蔽水电开槽与管线_MEP`**（支持在 SU 内一键开关对比精装态与隐蔽水电态），同步导出 CAD `06_强弱电配线与开槽图` + `07_给排水走向图`；
+2. **SketchUp 可开关交底图层与纯物理 BOM 闭环（`forma export`）**：
+   - `forma export --format skp,dwg,bom` 自动将三维槽道、86 底盒与分色管线归入 SketchUp 独立图层 **`07_隐蔽水电开槽与管线_MEP`**（支持在 SU 内一键开关对比精装态与隐蔽水电态），同步导出 CAD `06_强弱电配线与开槽图` + `07_给排水走向图`；
    - 核查 `exports/bom_mep.csv` 与 `bom.json["mep_quantities"]` 纯物理算量表：确认**墙/地开槽延米（共槽已去重）**、**分规格管材延米**、**分线径导线/网线延米（含进盒余量）**及**86 底盒/弯头/过桥弯/锡箔屏蔽整数个数** 1:1 闭合。

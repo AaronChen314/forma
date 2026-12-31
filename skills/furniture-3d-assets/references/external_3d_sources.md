@@ -1,6 +1,6 @@
 # 免费外部 3D 模型 MCP 与 CLI 扩展检索源 (`external_3d_sources`)
 
-当内置 `hd asset-search`（BlenderKit Free + Poly Haven CC0）未能覆盖目标风格，或需要跨平台聚合检索与离线批量扩库时，按需选用以下免费工具链。
+当内置 `forma asset-search`（BlenderKit Free + Poly Haven CC0）未能覆盖目标风格，或需要跨平台聚合检索与离线批量扩库时，按需选用以下免费工具链。
 
 ## 一、MCP 服务矩阵（配置于 `~/.gemini/config/mcp_config.json`）
 
@@ -33,6 +33,6 @@ gltf-transform optimize raw_furniture.glb opt_furniture.glb --compress draco --t
 
 1. **下载路径落入工作区**：调用 MCP 下载工具（如 `3d-assets:download_asset`）时显式传入工作区目标目录（如 `<project>/assets/online_cache`），避免落入沙箱外系统缓存导致无头 Blender 读取失败。
 2. **大文件先瘦身**：原始 `.glb` 超过 `15 MB` 时先用 `gltf-transform optimize` 压缩。
-3. **强制归一化与材质自愈**：运行 `hd asset-prep <file> --id <asset_id> --size W,D,H --align-front <0|90|180|270> [--preserve-xy-aspect] -o <project>/assets`（自定义脚本测算尺寸须基于变换后 `mesh.vertices`，严禁读未刷新的 `obj.bound_box`）。
+3. **强制归一化与材质自愈**：运行 `forma asset-prep <file> --id <asset_id> --size W,D,H --align-front <0|90|180|270> [--preserve-xy-aspect] -o <project>/assets`（自定义脚本测算尺寸须基于变换后 `mesh.vertices`，严禁读未刷新的 `obj.bound_box`）。
 4. **肉眼双验真**：家具必查 `<asset_id>_quad_preview.png`（`+Y` 朝前、`Z=0` 贴地）与 `hygiene_report.json`；外部 `.hdr/.exr` 环境图挂入 `World` 前须先渲缩略 PNG 确认为真实全景而非纯灰假占位图。
-5. **白名单沉淀**：通用优质款执行 `hd asset-library register` 收入共享 `assets_library/`。
+5. **白名单沉淀**：通用优质款执行 `forma asset-library register` 收入共享 `assets_library/`。

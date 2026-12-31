@@ -5,7 +5,7 @@ description: "[工程深化专项·纯效果图流禁读] 五图联排施工 CAD
 
 # 全套施工交付导出、上海三档全案报价、SketchUp 六图层漫游与零断链打包规范 (`sketchup-export-preview`)
 
-方案定稿导出时，使用 `hd export`、`hd quote` 与 `hd bundle` 一键编译设计师级全套工程交付物：包含 **6 大标准图层 + 语义材质合并去重的 SketchUp 1:1 毫米交互模型**、**5 图联排标准施工图 CAD（`<variant>_5sheets.dwg`）**、**设计师报价级工程算量清单（`bom_quotation.csv`）**、**上海三档硬装·主材·定制木作报价套件（双 CSV + 交互式 HTML 工作台 + JSON）** 以及 **0 断链自包含交付包**。
+方案定稿导出时，使用 `forma export`、`forma quote` 与 `forma bundle` 一键编译设计师级全套工程交付物：包含 **6 大标准图层 + 语义材质合并去重的 SketchUp 1:1 毫米交互模型**、**5 图联排标准施工图 CAD（`<variant>_5sheets.dwg`）**、**设计师报价级工程算量清单（`bom_quotation.csv`）**、**上海三档硬装·主材·定制木作报价套件（双 CSV + 交互式 HTML 工作台 + JSON）** 以及 **0 断链自包含交付包**。
 
 ---
 
@@ -13,19 +13,19 @@ description: "[工程深化专项·纯效果图流禁读] 五图联排施工 CAD
 
 ```bash
 # 一键导出 5 图联排 DWG + SketchUp 模型 + 报价级 BOM，并自动检测唤起本机 SketchUp
-hd export variants/<variant_id>/state.json --format all --open-skp -o variants/<variant_id>/exports/
+forma export variants/<variant_id>/state.json --format all --open-skp -o variants/<variant_id>/exports/
 
 # 生成三档（standard / 默认 premium / luxury）硬装+主材+全屋定制预算单（标段配置与防漏复盘详见 ../project-quotation/SKILL.md）
-hd quote variants/<variant_id>/state.json [--profile <quote_profile.json>] [--rates <rates.json>] [--tier premium] -o variants/<variant_id>/quotation/
+forma quote variants/<variant_id>/state.json [--profile <quote_profile.json>] [--rates <rates.json>] [--tier premium] -o variants/<variant_id>/quotation/
 
-# 或随 hd export 逗号组合同步导出报价套件至 <exports_dir>/quotation/
-hd export variants/<variant_id>/state.json --format dwg,skp,bom,quote --open-skp -o variants/<variant_id>/exports/
+# 或随 forma export 逗号组合同步导出报价套件至 <exports_dir>/quotation/
+forma export variants/<variant_id>/state.json --format dwg,skp,bom,quote --open-skp -o variants/<variant_id>/exports/
 
 # 仅导出 SketchUp 并自动打开客户端预览
-hd export variants/<variant_id>/state.json --format skp --open-skp -o variants/<variant_id>/exports/
+forma export variants/<variant_id>/state.json --format skp --open-skp -o variants/<variant_id>/exports/
 
 # 收尾归集零断链自包含成品交付包（亦支持 --verify-only <bundle_dir> 独立复检）
-hd bundle variants/<variant_id>/state.json -o variants/<variant_id>/bundle/
+forma bundle variants/<variant_id>/state.json -o variants/<variant_id>/bundle/
 ```
 
 ### 1. SketchUp 三件套、六大设计师图层与语义材质去重
@@ -55,7 +55,7 @@ hd bundle variants/<variant_id>/state.json -o variants/<variant_id>/bundle/
 ### 3. 设计师报价级算量清单（`bom_quotation.csv`）
 - **`bom_quotation.csv`（连同 `bom.csv` / `bom.json`）**：直接输出十大物理工程算量基数——定制木作立面投影面积、按柜深加权预估展开面积（深衣柜 `×2.85` / 常规柜 `×2.45` / 薄柜 `×1.95`）、台面石材延米、干区木地板含 `8%` 损耗面积、湿区地砖含 `10%` 损耗面积、石膏板吊顶面积、灯槽 LED 灯带延米、全屋防眩筒灯盏数、扣除门洞与落地柜后的踢脚线净延米、室内门及移门樘数。
 
-### 4. 上海三档硬装·主材·全屋定制报价套件（`hd quote` / `--format quote`）
+### 4. 上海三档硬装·主材·全屋定制报价套件（`forma quote` / `--format quote`）
 - **三档定额与三大板块全覆盖**：内置上海 51 项规范定额键，支持 `standard`（品质刚改档）、`premium`（默认，轻奢老钱档）、`luxury`（高定奢宅档）三档及 `--rates <rates.json>` 自定义单价覆写；自动汇总 **① 硬装施工基装 + ② 主材石材门窗洁具 + ③ 全屋定制木作（投影基价 + 百隆抽屉/嵌入式灯带/天然奢石/格栅门/罗马柱增项 + LOD 350 `1220×2440` 大板拆单底价参考）**，每一项均拆解 `(人工, 辅材, 主材)` 单价并保留几何计算式溯源，叠加工程管理费（默认 `--mgmt-pct 6.0`）与税金（默认 `--tax-pct 3.38`）。
 - **四件套标准产出（默认位于 `variants/<variant_id>/quotation/`）**：
   1. `01_上海硬装主材定制总预算与分空间明细.csv`（UTF-8-SIG Excel 直开，含分室明细与八行总造价/单方造价汇总表尾）；
@@ -63,16 +63,16 @@ hd bundle variants/<variant_id>/state.json -o variants/<variant_id>/bundle/
   3. `上海硬装主材定制报价工作台.html`（零外部 CDN 自包含交互式网页：支持上海三档行情秒切、全包 vs 纯半包人工+辅材剥离视图、按板块/空间筛选、在线改量改单价、实时导出调整后 CSV 及 A4 横向打印/导出 PDF）；
   4. `quotation_shanghai.json`（含三档总价对照 `tier_direct_totals`、分空间造价 `room_totals` 与全量明细的结构化 JSON）。
 
-### 5. 零断链自包含交付包（`hd bundle`）
-- 在向业主提交最终成果前运行 `hd bundle <state.json> [-o <bundle_dir>]`，自动汇总核验 2D 平面/立面 SVG·PNG、白模与 PBR 渲染画廊、5 图施工 CAD、SketchUp 模型与一键打开脚本（`一键用SketchUp打开.command`）及算量 BOM，产出 `全屋成果交互画册.html` 与 `交付成果总览.md`，并强制校验所有文档相对链接与图片引用非空有效（`broken_links == []`）；亦可用 `hd bundle --verify-only <bundle_dir>` 单独复检任意已有交付包。
+### 5. 零断链自包含交付包（`forma bundle`）
+- 在向业主提交最终成果前运行 `forma bundle <state.json> [-o <bundle_dir>]`，自动汇总核验 2D 平面/立面 SVG·PNG、白模与 PBR 渲染画廊、5 图施工 CAD、SketchUp 模型与一键打开脚本（`一键用SketchUp打开.command`）及算量 BOM，产出 `全屋成果交互画册.html` 与 `交付成果总览.md`，并强制校验所有文档相对链接与图片引用非空有效（`broken_links == []`）；亦可用 `forma bundle --verify-only <bundle_dir>` 单独复检任意已有交付包。
 
 ---
 
 ## 二、交付前必检项（几何、预算与断链门禁）
 
-1. 检查 `hd export` 返回 JSON：确认 `full_3d_exported: true`、`camera_page_count >= 1`、`designer_layers` 含完整 6 大图层，且 `bom_quotation_csv` 与 `five_sheet_dxf_path` 均已生成。
-2. 若生成全案预算，检查 `hd quote` 返回 JSON：确认 `ok: true`、`grand_total > 0`，且 `workbench_html`、`summary_csv`、`millwork_csv`、`quote_json` 四件套齐全。
-3. 检查 `hd bundle` 返回状态为 `ok: true` 且 `integrity.broken_links` 为空列表（0 断链）。
+1. 检查 `forma export` 返回 JSON：确认 `full_3d_exported: true`、`camera_page_count >= 1`、`designer_layers` 含完整 6 大图层，且 `bom_quotation_csv` 与 `five_sheet_dxf_path` 均已生成。
+2. 若生成全案预算，检查 `forma quote` 返回 JSON：确认 `ok: true`、`grand_total > 0`，且 `workbench_html`、`summary_csv`、`millwork_csv`、`quote_json` 四件套齐全。
+3. 检查 `forma bundle` 返回状态为 `ok: true` 且 `integrity.broken_links` 为空列表（0 断链）。
 
 ---
 

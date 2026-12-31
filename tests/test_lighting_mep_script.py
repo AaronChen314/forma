@@ -9,7 +9,7 @@ from pathlib import Path
 
 def _load_audit_module():
     repo_root = Path(__file__).resolve().parent.parent
-    spec = importlib.util.spec_from_file_location("hd_light_mep_audit", repo_root / "scripts" / "check_lighting_and_mep.py")
+    spec = importlib.util.spec_from_file_location("forma_light_mep_audit", repo_root / "scripts" / "check_lighting_and_mep.py")
     assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)

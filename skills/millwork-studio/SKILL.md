@@ -14,11 +14,11 @@ description: "[工程深化专项·纯效果图流禁读] 独立单柜木作深�
 > **定制木作三阶前置路由（同级 `skills/<name>/` 目录关系）**：
 > 1. **一阶 · 拆板前收纳空间规划（可选加分项）**：[`../cabinet-storage-planning/SKILL.md`](../cabinet-storage-planning/SKILL.md)（含 [`item_dimensions_and_ergonomics.md`](../cabinet-storage-planning/references/item_dimensions_and_ergonomics.md) 与 [`cabinet_templates_and_regions.md`](../cabinet-storage-planning/references/cabinet_templates_and_regions.md)）——无既定内构参考图、正向设计柜体时优先阅读，按场景自适应确认冬夏衣被/行李箱/清洁设备/南北防尘防霉需求（或一键回退七大柜型默认模板），锁定**外立面门扇 100% 严格等分、房间进门动线仓位顺序、零底板直推仓与 `"柜内预留"` 水电坐标**；
 > 2. **二阶 · 2D 排雷审计、区间扣尺与六类板件核算（必读结构规范）**：[`../custom-millwork-design/SKILL.md`](../custom-millwork-design/SKILL.md)——动笔写 `unit_spec.json` 前必须先执行**「多源交叉识图与前置排雷审计」**（排查固定家具挡门死锁、洗烘柜净宽不足卡机、顶板空调检修口撞立板、窗帘盒/门套漏扣收口条或台盆超高），并按 **`Range` 三级余量、`X-Y-Z` 三维联立、`>1150mm` 双立板（`18+18`）vs `<=1150mm` 单立板（`18`）/轻载通仓（`<=960mm`）及六类板件（Piece-Count BOM）** 校准结构；
-> 3. **三阶 · 独立单柜 LOD 350 三维工作台与四合一出图（本技能）**：承接一阶分仓（`modules` 宽度对齐等分门缝、南方防潮 `back_void_mm = 18~20`、`mep_points` 电源与 `24V` 变压器检修位）与二阶板厚余量，由 `hd millwork-studio` 编译三维板件与总装施工图（全屋前期 2D 立面展开联动 [`../elevation-and-3d-staging/SKILL.md`](../elevation-and-3d-staging/SKILL.md)）。
+> 3. **三阶 · 独立单柜 LOD 350 三维工作台与四合一出图（本技能）**：承接一阶分仓（`modules` 宽度对齐等分门缝、南方防潮 `back_void_mm = 18~20`、`mep_points` 电源与 `24V` 变压器检修位）与二阶板厚余量，由 `forma millwork-studio` 编译三维板件与总装施工图（全屋前期 2D 立面展开联动 [`../elevation-and-3d-staging/SKILL.md`](../elevation-and-3d-staging/SKILL.md)）。
 
 1. **全屋 `scene.blend` 保持 LOD 200 轻量漫游级**：
    - 全屋模型仅表达柜体精确三维占位、门板分缝、开放壁龛、台面石材与踢脚收口，确保全屋鸟瞰、多房间白模/光追（见 [clay-first-pbr-staging](../clay-first-pbr-staging/SKILL.md)）与 SketchUp 整屋漫游保持秒级迭代，专注空间比例与软硬装搭配。
-2. **定制柜深化一律走独立单柜工作台 `hd millwork-studio`（LOD 350 真板件级）**：
+2. **定制柜深化一律走独立单柜工作台 `forma millwork-studio`（LOD 350 真板件级）**：
    - 凡进入板件级木作深化（`18mm` 柜体立板/层板、`25mm` 加厚外框与台面板、`9mm` 开槽背板、圆弧包柱外包裹、层板前口暗藏 `3000K` 铝槽灯带、`Ø35mm` 缓冲铰链五金、24V 变压器检修位、去门审查内构、微爆炸装配拆解），**一律由独立单柜工作台生成**。
    - 单柜 `.blend` **~1 秒**极速建完，**3~4 秒**即可出齐三态光追棚拍与微爆炸白模图；**绝不允许**将单柜内部百余块板件与五金塞回全屋大模型拖慢整屋迭代！
 
@@ -26,12 +26,12 @@ description: "[工程深化专项·纯效果图流禁读] 独立单柜木作深�
 
 ## 二、标准两步深化流程与 CLI 命令
 
-### 第一步：全屋前期 2D 木作立面防漏自检（`hd millwork-elevations`）
+### 第一步：全屋前期 2D 木作立面防漏自检（`forma millwork-elevations`）
 在启动单柜深化或 3D 光追前，先跑全屋或单房间立面展开图：
 ```bash
-hd millwork-elevations variants/<v>/state.json -o variants/<v>/elevations/
+forma millwork-elevations variants/<v>/state.json -o variants/<v>/elevations/
 # 仅刷新单个房间立面：
-hd millwork-elevations variants/<v>/state.json --room kitchen -o variants/<v>/elevations/
+forma millwork-elevations variants/<v>/state.json --room kitchen -o variants/<v>/elevations/
 ```
 - 产出各房间 `<room_id>_elevations.svg` 与全屋汇总 `all_millwork_elevations.svg`。
 - **必检四项**：
@@ -40,16 +40,16 @@ hd millwork-elevations variants/<v>/state.json --room kitchen -o variants/<v>/el
   3. 浅上柜退台（如 `D=350`）与下部深地柜进深层次是否正确标注；
   4. 窗洞标高（`SILL` / `TOP`）及嵌入式电器（`HOOD / STEAM / OVEN / FRIDGE`）位置是否合理。
 
-### 第二步：单柜 / 联柜独立 LOD 350 深化（`hd millwork-studio`）
+### 第二步：单柜 / 联柜独立 LOD 350 深化（`forma millwork-studio`）
 ```bash
 # 从方案 state.json 提取重点定制柜尺寸，一键生成独立模型、三态棚拍与四合一图纸（支持 --unit 过滤与 --samples 28）：
-hd millwork-studio --state variants/<v>/state.json [--unit <filter>] [--samples 28] -o variants/<v>/millwork_studio/
+forma millwork-studio --state variants/<v>/state.json [--unit <filter>] [--samples 28] -o variants/<v>/millwork_studio/
 
 # 指定独立单柜参数文件 unit_spec.json 深化（支持 --script-only 仅生成脚本）：
-hd millwork-studio --spec unit_spec.json -o variants/<v>/millwork_studio/
+forma millwork-studio --spec unit_spec.json -o variants/<v>/millwork_studio/
 
 # 调整分格/板厚后仅重出四合一图纸与拆单表（< 2 秒极速刷新，跳过 Blender 渲染）：
-hd millwork-studio --spec unit_spec.json --drawings-only -o variants/<v>/millwork_studio/
+forma millwork-studio --spec unit_spec.json --drawings-only -o variants/<v>/millwork_studio/
 ```
 
 ---
@@ -70,7 +70,7 @@ hd millwork-studio --spec unit_spec.json --drawings-only -o variants/<v>/millwor
      - **`1-1` 水平横剖面图** & **`A-A` 竖向纵剖面图**（真实板厚咬合、背板拉槽退距、台面挑檐与灯槽截面）；
      - **板材规格面积与五金配件定额汇总表**。
 4. **板件开料与五金拆单表**：
-   - `<unit_id>_板件开料与五金拆单表.csv`（列明各板件名称、材质厚度、长宽尺寸、封边要求及铰链/灯带/变压器用量）与交互式 HTML 总览页 `客厅木作独立深化工作台.html`（其大板与五金用量亦可为 `hd quote` 提供 LOD 350 工厂底价核对参考，详见 [sketchup-export-preview](../sketchup-export-preview/SKILL.md)）。
+   - `<unit_id>_板件开料与五金拆单表.csv`（列明各板件名称、材质厚度、长宽尺寸、封边要求及铰链/灯带/变压器用量）与交互式 HTML 总览页 `客厅木作独立深化工作台.html`（其大板与五金用量亦可为 `forma quote` 提供 LOD 350 工厂底价核对参考，详见 [sketchup-export-preview](../sketchup-export-preview/SKILL.md)）。
 
 ---
 

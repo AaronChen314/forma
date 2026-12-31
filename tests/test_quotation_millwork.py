@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from hd.quotation.millwork_takeoff import compute_millwork_takeoff
-from hd.schema import (
+from forma.quotation.millwork_takeoff import compute_millwork_takeoff
+from forma.schema import (
     BaseShell,
     CabinetLOD200,
     MillworkBaySpec,
@@ -17,7 +17,7 @@ from hd.schema import (
     Transform3D,
     VariantState,
 )
-from hd.spatial.solver import ResolvedScene, load_scene, solve_scene
+from forma.spatial.solver import ResolvedScene, load_scene, solve_scene
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PROJECT_01_STATE = REPO_ROOT / "projects" / "project_01" / "variants" / "v1_default" / "state.json"
@@ -279,8 +279,8 @@ def test_project_01_millwork_takeoff_scope_addons_and_lod350_factory_audit() -> 
     assert "mw_add_upholstered_pad" in {a.rate_key for a in by_id["platform_nw_bay"].addons}
 
     # 5. RawTakeoffLine 1-to-1 integrity, canonical rate_keys & units, unique line_ids, and rate-card pricing match
-    from hd.quotation.engine import assemble_project_quotation
-    from hd.quotation.rate_card_sh import load_shanghai_rate_card
+    from forma.quotation.engine import assemble_project_quotation
+    from forma.quotation.rate_card_sh import load_shanghai_rate_card
 
     rate_card = load_shanghai_rate_card()
     line_ids = [ln.line_id for ln in lines]
@@ -323,7 +323,7 @@ def test_millwork_takeoff_passes_arch_guard() -> None:
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
 
-    target = REPO_ROOT / "src" / "hd" / "quotation" / "millwork_takeoff.py"
+    target = REPO_ROOT / "src" / "forma" / "quotation" / "millwork_takeoff.py"
     violations = mod.check_file(target, check_line_limit=True)
     assert violations == []
     assert len(target.read_text(encoding="utf-8").splitlines()) <= 275

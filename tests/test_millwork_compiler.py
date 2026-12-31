@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from hd.millwork.compiler import compile_millwork_unit, cut_dimensions_mm
-from hd.millwork.presets_living import build_living_millwork_presets, export_cutlist_csv
-from hd.millwork.spec import CabinetModuleSpec, MillworkUnitSpec
+from forma.millwork.compiler import compile_millwork_unit, cut_dimensions_mm
+from forma.millwork.presets_living import build_living_millwork_presets, export_cutlist_csv
+from forma.millwork.spec import CabinetModuleSpec, MillworkUnitSpec
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PROJECT_01_STATE = REPO_ROOT / "projects" / "project_01" / "variants" / "v1_default" / "state.json"

@@ -8,7 +8,7 @@ build/
 .ruff_cache/
 .coverage
 .DS_Store
-.hd_logs/
+.forma_logs/
 .snapshots/
 _converted/
 _ph_raw/

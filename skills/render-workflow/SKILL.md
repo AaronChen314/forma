@@ -12,9 +12,9 @@ description: "[效果图主链路] CAD/户型图到终版效果图 10 步唯一�
 1. **先读拼图**：
    检视叠图、粗精模或效果图时，**先读 `_qa_overlay*.jpg` 与 `_qa_sheet*.jpg`**；仅疑点单读原图，禁一次读多张高清 PNG。
 2. **禁读大中间文件**：
-   禁读全文 `candidates.json` 或整份重写 `state.json`；局部查询用 `hd query-candidates --bbox` 与 `hd room-view --room all`，修改用 `hd batch-patch`。
+   禁读全文 `candidates.json` 或整份重写 `state.json`；局部查询用 `hd query-candidates --bbox` 与 `forma room-view --room all`，修改用 `hd batch-patch`。
 3. **工具保底线、AI 掌审美**：
-   `hd` 锁毫米红线、碰撞门禁与同机位透视；空间布局、美学与非标 `bpy` 硬装由 AI 自由发挥。
+   `forma` 锁毫米红线、碰撞门禁与同机位透视；空间布局、美学与非标 `bpy` 硬装由 AI 自由发挥。
 
 ## 二、10 步主链路渐进路由表
 
@@ -32,12 +32,12 @@ description: "[效果图主链路] CAD/户型图到终版效果图 10 步唯一�
 - **触发时机**：
   Step 8 装配精模缺焦点家具/灯具，且本地 `assets_library/` 与开源库无匹配款时触发。
 - **旁路执行**：
-  调用 [asset-from-image](../asset-from-image/SKILL.md)，输入裁切图与 `target_size_mm [W,D,H]`，独立建模 → `hd asset-prep` 减面与 `_quad_preview.png` 核验（`+Y` 朝前、`Z=0` 贴地）→ `hd asset-library register` 入库。
+  调用 [asset-from-image](../asset-from-image/SKILL.md)，输入裁切图与 `target_size_mm [W,D,H]`，独立建模 → `forma asset-prep` 减面与 `_quad_preview.png` 核验（`+Y` 朝前、`Z=0` 贴地）→ `forma asset-library register` 入库。
 
 ## 四、四大里程碑自检门禁
 
 1. **底图与方案还原门禁（Step 2–3）**：
-   `hd solve-check` 达成 `0 errors`；DWG 底图与方案子图还原均须过 `hd overlay`（`--state`），核验 `_qa_overlay*.jpg` 与 `unmodeled_diff.png` 荧光零错位。
+   `forma solve-check` 达成 `0 errors`；DWG 底图与方案子图还原均须过 `forma overlay`（`--state`），核验 `_qa_overlay*.jpg` 与 `unmodeled_diff.png` 荧光零错位。
 2. **机位门禁（Step 5）**：
    `cameras.json` 精选 `5~8` 个视角（一点透视为主，`2~3` 个公区 `role: "hero"`），零斜劈与剥墙穿帮。
 3. **精模门禁（Step 9）**：

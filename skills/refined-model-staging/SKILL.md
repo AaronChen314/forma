@@ -20,7 +20,7 @@ description: "[效果图主链路] 步骤 8~9：回填柜门分格与预验 3D �
    - 按 `style_spec.json` 写入项目七通道色板，并用 `hd batch-patch` 批量回填定制柜 `lod200`（`front_style`、`align_top: "soffit"`、`bays` 分舱）及匹配 `asset_id`：
      ```bash
      hd batch-patch variants/<v>/state.json --patches '[{"id":"tv_cab","set":{"lod200":{"front_style":"middle_open","align_top":"soffit"}}}]'
-     hd blender-build variants/<v>/state.json -o variants/<v>/refined.blend
+     forma blender-build variants/<v>/state.json -o variants/<v>/refined.blend
      ```
    - 资产优先检索本地 `assets_library/` 与开源库（见 [furniture-3d-assets](../furniture-3d-assets/SKILL.md)）；缺焦点灵魂单品时旁路触发 [asset-from-image](../asset-from-image/SKILL.md) 建模入库后挂接。
 2. **非标硬装造型与局部布光（AI 自由增量 `bpy` 发挥区）**：
@@ -31,7 +31,7 @@ description: "[效果图主链路] 步骤 8~9：回填柜门分格与预验 3D �
      ```
 3. **Step 9 同机位同剥墙掩码精模截图（绝不覆盖 `refined.blend`）**：
    ```bash
-   hd shot-suite variants/<v>/refined.blend \
+   forma shot-suite variants/<v>/refined.blend \
      --cameras variants/<v>/cameras.json \
      -o variants/<v>/shots_refined --mode textured
    # 需真实反射/软阴影质感时可选：--mode cycles --samples 16

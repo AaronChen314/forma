@@ -2419,8 +2419,8 @@ def build_and_register_all(repo_root: Path | None = None, only_ids: set[str] | N
     if str(src_dir) not in sys.path:
         sys.path.insert(0, str(src_dir))
 
-    from hd.assets.normalizer import find_blender_binary, prep_asset
-    from hd.assets.registry import default_library_dir, register_verified_asset
+    from forma.assets.normalizer import find_blender_binary, prep_asset
+    from forma.assets.registry import default_library_dir, register_verified_asset
 
     blender_bin = find_blender_binary()
     if blender_bin is None:
@@ -2434,7 +2434,7 @@ def build_and_register_all(repo_root: Path | None = None, only_ids: set[str] | N
     results: list[dict[str, object]] = []
     total_bytes = 0
 
-    with tempfile.TemporaryDirectory(prefix="hd_soft_assets_") as tmp_str:
+    with tempfile.TemporaryDirectory(prefix="forma_soft_assets_") as tmp_str:
         tmp_dir = Path(tmp_str)
         raw_dir = tmp_dir / "raw"
         work_assets = tmp_dir / "work_assets"

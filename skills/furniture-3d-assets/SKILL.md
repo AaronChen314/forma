@@ -20,25 +20,25 @@ description: "[3D素材独立管线] 共享白名单库 assets_library 离线复
 1. **选型铁律：「器型还原度第一、同还原度本地优先」**：
    - **第一步查本地白名单库（`assets_library/index.json`，零网络延迟）**：
      ```bash
-     hd asset-library list --query "sofa"
-     hd asset-library use --id om_sofa_3seat --size 2100,900,800 -o <project>/assets
+     forma asset-library list --query "sofa"
+     forma asset-library use --id om_sofa_3seat --size 2100,900,800 -o <project>/assets
      ```
      （本地与公网器型还原度相当时优先用本地；`bpy_asset_loader` 亦支持直接从仓库 `assets_library/` 自动回退加载并保留原生木纹织物色彩。）
    - **第二步搜开源免费 3D 库并自动净化（本地无匹配器型时必选）**：
      ```bash
-     hd asset-search "curved boucle sofa" --source all --limit 6
-     hd asset-fetch blenderkit:<uuid> --id modern_sofa_01 --size 2400,980,760 -o <project>/assets --align-front 180
+     forma asset-search "curved boucle sofa" --source all --limit 6
+     forma asset-fetch blenderkit:<uuid> --id modern_sofa_01 --size 2400,980,760 -o <project>/assets --align-front 180
      ```
-     - `hd` 约定家具局部 **`+Y` 为正面**（背靠墙面在 `-Y`），社区模型常需 `--align-front 180`；圆餐桌/圆几必加 `--preserve-xy-aspect`；
+     - `forma` 约定家具局部 **`+Y` 为正面**（背靠墙面在 `-Y`），社区模型常需 `--align-front 180`；圆餐桌/圆几必加 `--preserve-xy-aspect`；
      - 内置无头 Blender 自动剥离毛发粒子与杂散曲线、修复错误 `Alpha=0` 透明破面、自愈贴图缺失纯黑 `(0,0,0)` 材质并控面 `<= 18,000`，产出 `hygiene_report.json`。
-   - **第三步焦点单品看图生成**：当本地与开源库均无匹配的灵魂单品时，转入 [asset-from-image](../asset-from-image/SKILL.md) 独立看图建模后执行 `hd asset-prep` 归一化。
+   - **第三步焦点单品看图生成**：当本地与开源库均无匹配的灵魂单品时，转入 [asset-from-image](../asset-from-image/SKILL.md) 独立看图建模后执行 `forma asset-prep` 归一化。
 2. **复合资产防共面叠面**：在成品床架 `.glb` 上叠放独立高模褶皱床品套件时，装配脚本须剥离床架自带平板床垫与硬块枕头面片，杜绝 Z-Fighting 黑斑。
 
 ## 4. 交付目标与验收标准
 
 - **必查四向正交体检图 `<asset_id>_quad_preview.png`（`400×400`）与 `hygiene_report.json`**：
-  - 左上（`TL`）须正对带红色指示条的 **`+Y` 正面**（坐面/柜门面朝前），右上（`TR`）为 `-Y` 背面，左下（`BL`）绿条侧核查底部 **`Z=0` 贴地无悬空**；朝向偏转时改 `--align-front` 跑 `hd asset-prep` 秒级重出；
-- 验证通过的优质通用资产运行 `hd asset-library register --asset-dir <project>/assets/<id> --category <cat> --tags "verified,..."` 沉淀回 `assets_library/`，并在 `state.json` 绑定 `"asset_id"`。
+  - 左上（`TL`）须正对带红色指示条的 **`+Y` 正面**（坐面/柜门面朝前），右上（`TR`）为 `-Y` 背面，左下（`BL`）绿条侧核查底部 **`Z=0` 贴地无悬空**；朝向偏转时改 `--align-front` 跑 `forma asset-prep` 秒级重出；
+- 验证通过的优质通用资产运行 `forma asset-library register --asset-dir <project>/assets/<id> --category <cat> --tags "verified,..."` 沉淀回 `assets_library/`，并在 `state.json` 绑定 `"asset_id"`。
 
 ## 5. 按需参考
 

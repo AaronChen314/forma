@@ -5,7 +5,7 @@ description: "[工程深化专项·纯效果图流禁读] 住宅全案报价测�
 
 # 住宅全案报价测算与行业防漏复盘规范 (`project-quotation`)
 
-自动化报价的目标是**为设计师提供零算术负担的方案期测算、漏项风险排查与供应商谈单核价锚点**。所有几何工程量提取与金额汇总必须 100% 由确定性 CLI `hd quote` 完成；Agent 专注以下四步：**① 研判五大标段边界 → ② 复核 2D 转 3D 立面语义 → ③ 匹配木作计价体系与工艺系数 → ④ 输出透明的标段包含/未含边界说明**。
+自动化报价的目标是**为设计师提供零算术负担的方案期测算、漏项风险排查与供应商谈单核价锚点**。所有几何工程量提取与金额汇总必须 100% 由确定性 CLI `forma quote` 完成；Agent 专注以下四步：**① 研判五大标段边界 → ② 复核 2D 转 3D 立面语义 → ③ 匹配木作计价体系与工艺系数 → ④ 输出透明的标段包含/未含边界说明**。
 
 ---
 
@@ -29,7 +29,7 @@ CAD/3D 房间净面积（地板、卫浴砖、门扇、灯具）与人工实测�
 
 ## 二、2D 平面 → 3D 立面的三大语义消歧自检（夯实算量地基）
 
-单凭平面 CAD 贴墙矩形框，3D 建模极易将“护墙板”建成“储物柜”，或将“储物高柜”建成“带石材台面的矮柜”。运行 `hd quote` 前，先浏览 `state.json` 或 `elevations/*.svg`，在 `quote_profile.json` 的 `millwork_pricing` 中做无损语义校准（不破坏 3D 渲染场景）：
+单凭平面 CAD 贴墙矩形框，3D 建模极易将“护墙板”建成“储物柜”，或将“储物高柜”建成“带石材台面的矮柜”。运行 `forma quote` 前，先浏览 `state.json` 或 `elevations/*.svg`，在 `quote_profile.json` 的 `millwork_pricing` 中做无损语义校准（不破坏 3D 渲染场景）：
 
 1. **薄贴墙装饰柜 vs 造型木饰面护墙板 (`reclassify_as_wall_panel_ids`)**：
    - 检查客餐厅、玄关走廊中**进深较浅（`D <= 320mm`）的贴墙对称装饰柜**或与护墙背景重叠的辅柜——若从空间功能上看属于整墙造型木饰面/装饰护墙而非主力储物柜，将其 `item_id` 填入 `reclassify_as_wall_panel_ids`，引擎会自动将其重分类为造型木饰面（`mm_fluted_wall_panel`）并剔除多余五金台面。
@@ -60,7 +60,7 @@ CAD/3D 房间净面积（地板、卫浴砖、门扇、灯具）与人工实测�
 - **窗台石挂耳余量**：`sill_ear_mm: 35.0`（每樘连体窗台左右各伸出墙面 `35mm` 耳朵）。
 - **法式顶角/灯带成品石膏线**：古典/法式/老钱风格开启 `include_gypsum_moulding: true`，自动提取干区与厨房顶角线及藻井灯带线延米。
 - **湿区地漏与暗装阀芯预埋**：`include_floor_drains: true`（按卫浴干湿双地漏+家政湿区自动计个）；高定卫浴采用墙出水龙头与暗装花洒时开启 `include_concealed_valve_install: true`。
-- **水电点位实测联动（`VariantState.mep`）**：当 `state.json` 填写了结构化 `mep`（点位与回路，见 [mep-rules](../mep-rules/SKILL.md)）时，`hd quote` 自动将开关插座面板由“按房间数粗估”升级为**按实测点位计数**，并在水电隐蔽工程算式中溯源真实回路数与给排水点位；未填写时自动兼容回退按面积估算。
+- **水电点位实测联动（`VariantState.mep`）**：当 `state.json` 填写了结构化 `mep`（点位与回路，见 [mep-rules](../mep-rules/SKILL.md)）时，`forma quote` 自动将开关插座面板由“按房间数粗估”升级为**按实测点位计数**，并在水电隐蔽工程算式中溯源真实回路数与给排水点位；未填写时自动兼容回退按面积估算。
 - **非标输入估算比例声明**：当 `BaseShell.underlay_meta.quality_grade == "estimated_scale"` 时，报价摘要自动附加“估算比例，开工前须现场复尺”提示。
 
 ---
@@ -73,7 +73,7 @@ CAD/3D 房间净面积（地板、卫浴砖、门扇、灯具）与人工实测�
 #    内置城市/渠道参考单价包: skills/project-quotation/presets/rate_cards/shanghai_2026.json
 
 # 2. 运行确定性报价引擎（严禁手算金额）
-hd quote variants/<variant_id>/state.json \
+forma quote variants/<variant_id>/state.json \
   --profile variants/<variant_id>/quote_profile.json \
   --rates skills/project-quotation/presets/rate_cards/shanghai_2026.json \
   -o variants/<variant_id>/quotation/

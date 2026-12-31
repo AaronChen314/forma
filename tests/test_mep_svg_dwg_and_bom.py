@@ -8,12 +8,12 @@ from pathlib import Path
 
 import ezdxf
 
-from hd.exporters.dwg_mep_sheet import MEP_ELEC_SHEET_TITLE, MEP_PLUMB_SHEET_TITLE
-from hd.exporters.to_bom import export_bom
-from hd.exporters.to_bundle import export_project_bundle
-from hd.exporters.to_dwg import export_layered_dxf
-from hd.spatial.solver import load_scene, solve_scene
-from hd.spatial.validator import run_solve_check
+from forma.exporters.dwg_mep_sheet import MEP_ELEC_SHEET_TITLE, MEP_PLUMB_SHEET_TITLE
+from forma.exporters.to_bom import export_bom
+from forma.exporters.to_bundle import export_project_bundle
+from forma.exporters.to_dwg import export_layered_dxf
+from forma.spatial.solver import load_scene, solve_scene
+from forma.spatial.validator import run_solve_check
 
 
 def test_mep_svg_dual_dxf_sheets_physical_bom_and_bundle(tmp_path: Path) -> None:

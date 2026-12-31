@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from hd.spatial.solver import load_scene, solve_scene
+from forma.spatial.solver import load_scene, solve_scene
 
 
 def _write_mini_project(tmp_path: Path, items: list[dict[str, object]], **variant_extra: object) -> Path:
@@ -148,7 +148,7 @@ def test_locked_by_user_and_fail_loud_unknown_wall(tmp_path: Path) -> None:
 
 
 def test_beside_behind_and_circle_polygon(tmp_path: Path) -> None:
-    from hd.spatial.geom import item_polygon
+    from forma.spatial.geom import item_polygon
 
     items = [
         # Put nightstands BEFORE bed to verify topological dependency resolution

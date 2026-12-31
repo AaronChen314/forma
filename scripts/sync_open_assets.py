@@ -12,9 +12,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from hd.assets.catalog import download_catalog_model, search_models  # noqa: E402
-from hd.assets.normalizer import prep_asset  # noqa: E402
-from hd.assets.registry import default_library_dir, register_verified_asset  # noqa: E402
+from forma.assets.catalog import download_catalog_model, search_models  # noqa: E402
+from forma.assets.normalizer import prep_asset  # noqa: E402
+from forma.assets.registry import default_library_dir, register_verified_asset  # noqa: E402
 
 DEFAULT_SEEDS: list[dict[str, object]] = [
     {"key": "modular_sofa", "label": "现代模块沙发", "query": "modern modular sofa", "registry_category": "sofa", "size_mm": [2800, 1000, 760], "preserve_xy_aspect": False, "tags": ["verified", "open_source", "modular_sofa"]},

@@ -9,14 +9,14 @@ from pathlib import Path
 
 import ezdxf
 
-from hd.dwg.cad_svg import decode_cad_text
-from hd.dwg.converter import blender_install_hint, oda_install_hint
-from hd.dwg.parser import parse_dwg_sheet
-from hd.dwg.splitter import inspect_dwg
-from hd.exporters.to_bom import export_bom
-from hd.exporters.to_dwg import STANDARD_LAYERS, export_layered_dxf
-from hd.exporters.to_skp import export_skp_bridge
-from hd.spatial.solver import load_scene, solve_scene
+from forma.dwg.cad_svg import decode_cad_text
+from forma.dwg.converter import blender_install_hint, oda_install_hint
+from forma.dwg.parser import parse_dwg_sheet
+from forma.dwg.splitter import inspect_dwg
+from forma.exporters.to_bom import export_bom
+from forma.exporters.to_dwg import STANDARD_LAYERS, export_layered_dxf
+from forma.exporters.to_skp import export_skp_bridge
+from forma.spatial.solver import load_scene, solve_scene
 
 
 def _create_multi_sheet_dxf(dxf_out: Path) -> Path:
@@ -241,7 +241,7 @@ def test_circle_extraction_and_furniture_hints_dedup_labels(tmp_path: Path) -> N
 
 
 def test_open_polyline_curtain_and_small_insert_extraction(tmp_path: Path) -> None:
-    from hd.dwg.furn_extract import extract_furniture_hints
+    from forma.dwg.furn_extract import extract_furniture_hints
 
     inserts = [
         {"id": "ins_curt", "layer": "F-窗帘", "bbox_mm": [100.0, 200.0, 158.0, 1012.0], "size_mm": [58.0, 812.0], "rot_deg": 0.0},
@@ -283,8 +283,8 @@ def test_open_polyline_curtain_and_small_insert_extraction(tmp_path: Path) -> No
 
 
 def test_elevation_map_and_cli(tmp_path: Path, capsys) -> None:
-    from hd.cli import main as cli_main
-    from hd.dwg.elevation_svg import render_elevation_map
+    from forma.cli import main as cli_main
+    from forma.dwg.elevation_svg import render_elevation_map
 
     base_path = tmp_path / "base_shell.json"
     base_path.write_text(json.dumps({
@@ -322,7 +322,7 @@ def test_elevation_map_and_cli(tmp_path: Path, capsys) -> None:
 
 
 def test_sketchup_detect_and_auto_launch(tmp_path: Path, monkeypatch) -> None:
-    import hd.exporters.to_skp as skp_mod
+    import forma.exporters.to_skp as skp_mod
 
     state_path = _create_export_state(tmp_path)
     scene = solve_scene(load_scene(state_path))
@@ -339,14 +339,14 @@ def test_sketchup_detect_and_auto_launch(tmp_path: Path, monkeypatch) -> None:
     assert res_none["sketchup_launched"] is False
     assert spawned_cmds == []
     rb_text = Path(str(res_none["skp_ruby_bridge"])).read_text(encoding="utf-8")
-    assert "UI.start_timer" in rb_text and "hd_run_import" in rb_text
+    assert "UI.start_timer" in rb_text and "forma_run_import" in rb_text
 
-    # 2) HD_SKETCHUP_BIN env detection + macOS .app bundle -RubyStartup vs open_skp launch modes
+    # 2) FORMA_SKETCHUP_BIN env detection + macOS .app bundle -RubyStartup vs open_skp launch modes
     monkeypatch.setattr(skp_mod, "find_sketchup_binary", orig_find)
     fake_app_bin = tmp_path / "SketchUp 2025" / "SketchUp.app" / "Contents" / "MacOS" / "SketchUp"
     fake_app_bin.parent.mkdir(parents=True, exist_ok=True)
     fake_app_bin.write_text("", encoding="utf-8")
-    monkeypatch.setenv("HD_SKETCHUP_BIN", str(fake_app_bin))
+    monkeypatch.setenv("FORMA_SKETCHUP_BIN", str(fake_app_bin))
     monkeypatch.setattr(skp_mod.sys, "platform", "darwin")
 
     res_rb = export_skp_bridge(scene, exp_dir, prefer_blender=False, open_skp=True)

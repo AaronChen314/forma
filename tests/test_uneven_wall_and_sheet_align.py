@@ -5,10 +5,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from hd.dwg.align import compute_sheet_to_base_shift
-from hd.schema import BaseShell
-from hd.spatial.solver import load_scene, solve_scene
-from hd.spatial.validator import validate_scene
+from forma.dwg.align import compute_sheet_to_base_shift
+from forma.schema import BaseShell
+from forma.spatial.solver import load_scene, solve_scene
+from forma.spatial.validator import validate_scene
 
 
 def test_non_orthogonal_and_uneven_wall_polygon_cabinet_zero_false_collisions(tmp_path: Path) -> None:

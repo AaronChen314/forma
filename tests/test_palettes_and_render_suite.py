@@ -11,14 +11,14 @@ from pathlib import Path
 import pytest
 from shapely.geometry import Point, Polygon
 
-from hd.assets.normalizer import find_blender_binary
-from hd.blender.build_floor import build_floor_via_blender
-from hd.blender.palettes import BUILTIN_PALETTES, list_palettes, resolve_palette_spec
-from hd.blender.render_suite import run_render_suite
-from hd.schema import StyleSpec
+from forma.assets.normalizer import find_blender_binary
+from forma.blender.build_floor import build_floor_via_blender
+from forma.blender.palettes import BUILTIN_PALETTES, list_palettes, resolve_palette_spec
+from forma.blender.render_suite import run_render_suite
+from forma.schema import StyleSpec
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-BLENDER_SRC = REPO_ROOT / "src" / "hd" / "blender"
+BLENDER_SRC = REPO_ROOT / "src" / "forma" / "blender"
 
 
 def test_pure_blender_modules_import_only_stdlib_and_bpy() -> None:
@@ -26,7 +26,7 @@ def test_pure_blender_modules_import_only_stdlib_and_bpy() -> None:
     bpy_builtins = {"bpy", "bmesh", "mathutils"}
     sibling_bpy = {p.stem for p in BLENDER_SRC.glob("bpy_*.py")}
     allowed = stdlib_names | bpy_builtins | sibling_bpy
-    forbidden_roots = {"hd", "pydantic", "shapely", "ezdxf"}
+    forbidden_roots = {"forma", "pydantic", "shapely", "ezdxf"}
 
     for fname in ("bpy_bays.py", "bpy_suite_render.py", "bpy_pbr.py", "bpy_items.py"):
         fpath = BLENDER_SRC / fname
@@ -343,8 +343,8 @@ def test_render_suite_portals_views_gallery_and_headless_build(tmp_path: Path) -
 
 
 def test_multi_angle_camera_styles_and_suite_angles_per_room(tmp_path: Path) -> None:
-    from hd.blender.auto_render import compute_camera_pose, compute_room_camera_poses
-    from hd.spatial.solver import load_scene, solve_scene
+    from forma.blender.auto_render import compute_camera_pose, compute_room_camera_poses
+    from forma.spatial.solver import load_scene, solve_scene
 
     state_path = _make_sample_project(tmp_path)
     scene = solve_scene(load_scene(state_path))

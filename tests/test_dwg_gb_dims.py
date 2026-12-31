@@ -7,9 +7,9 @@ from pathlib import Path
 
 import ezdxf
 
-from hd.dwg.parser import parse_dwg_sheet
-from hd.exporters.to_dwg import export_layered_dxf
-from hd.spatial.solver import load_scene, solve_scene
+from forma.dwg.parser import parse_dwg_sheet
+from forma.exporters.to_dwg import export_layered_dxf
+from forma.spatial.solver import load_scene, solve_scene
 
 
 def _build_gb_state(tmp_path: Path) -> Path:
@@ -76,7 +76,7 @@ def test_gb_dimensions_axes_hatches_and_schedule(tmp_path: Path) -> None:
     assert any("门窗表" in t for t in texts)
     assert any("C2821" in t for t in texts)
 
-    # Round-trip check via hd's own parser on Sheet 01
+    # Round-trip check via forma's own parser on Sheet 01
     parsed = parse_dwg_sheet(five_path, "sheet_01", tmp_path / "roundtrip", gap_mm=800.0)
     scale_audit = parsed["fidelity_audit"]["scale_audit"]  # type: ignore[index]
     assert scale_audit["audited_dimensions"] >= 4

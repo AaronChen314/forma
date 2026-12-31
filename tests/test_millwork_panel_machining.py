@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from hd.millwork.compiler import compile_millwork_unit
-from hd.millwork.panel_machining import compile_panel_package
-from hd.millwork.presets_living import build_living_millwork_presets
-from hd.millwork.spec import CabinetModuleSpec, LowerZoneSpec, MillworkUnitSpec, WrapFrameSpec
+from forma.millwork.compiler import compile_millwork_unit
+from forma.millwork.panel_machining import compile_panel_package
+from forma.millwork.presets_living import build_living_millwork_presets
+from forma.millwork.spec import CabinetModuleSpec, LowerZoneSpec, MillworkUnitSpec, WrapFrameSpec
 
 
 def _compile_unit_03_package():

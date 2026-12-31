@@ -10,13 +10,13 @@ from pathlib import Path
 
 import pytest
 
-from hd.assets.normalizer import find_blender_binary
-from hd.blender.bpy_pbr import find_textures_dir
-from hd.blender.render_suite import _discover_hdri_path, compute_cutaway_views, run_render_suite
-from hd.millwork.compiler import compile_millwork_unit
-from hd.millwork.spec import CabinetModuleSpec, MillworkUnitSpec
-from hd.millwork.studio_runner import build_standalone_cabinet_studio
-from hd.spatial.solver import load_scene, solve_scene
+from forma.assets.normalizer import find_blender_binary
+from forma.blender.bpy_pbr import find_textures_dir
+from forma.blender.render_suite import _discover_hdri_path, compute_cutaway_views, run_render_suite
+from forma.millwork.compiler import compile_millwork_unit
+from forma.millwork.spec import CabinetModuleSpec, MillworkUnitSpec
+from forma.millwork.studio_runner import build_standalone_cabinet_studio
+from forma.spatial.solver import load_scene, solve_scene
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SHARED_TEXTURES_DIR = REPO_ROOT / "textures_library" / "textures"
@@ -25,7 +25,7 @@ BUILD_PBR_SCRIPT = REPO_ROOT / "scripts" / "build_pbr_maps.py"
 
 
 def _make_fresh_project_without_assets(tmp_path: Path) -> Path:
-    """Create a minimal project in `tmp_path` with NO local `assets/` folder (simulating `hd init`)."""
+    """Create a minimal project in `tmp_path` with NO local `assets/` folder (simulating `forma init`)."""
     proj_dir = tmp_path / "fresh_proj"
     base_dir = proj_dir / "base"
     var_dir = proj_dir / "variants" / "v1"

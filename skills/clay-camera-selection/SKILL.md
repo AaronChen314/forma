@@ -7,12 +7,12 @@ description: "[效果图主链路] 步骤 5：平面方案白模相机选位、�
 
 ## 1. 边界声明
 
-- **能做**：对应主链路步骤 5。结合 `layout_2d.png` 与 `hd room-view --room all` 的空间及家具坐标，围绕平面方案亮点规划、筛选并精调 `variants/<v>/cameras.json`，输出构图舒展、透视稳定的白模视角与 `_qa_sheet*.jpg`。
+- **能做**：对应主链路步骤 5。结合 `layout_2d.png` 与 `forma room-view --room all` 的空间及家具坐标，围绕平面方案亮点规划、筛选并精调 `variants/<v>/cameras.json`，输出构图舒展、透视稳定的白模视角与 `_qa_sheet*.jpg`。
 - **严禁**：严禁在各房间角落按 45° 对角线机械盲拍房间中心；严禁用 `< 24mm` 超广角拉伸边角或 `> 1.35m` 站立高度俯拍家具；严禁依赖暴力射线删墙导致背景空洞穿帮；严禁给狭小储物间、纯设备窄道凑数出图。
 
 ## 2. 输入协议
 
-- 已通过校验的平面状态 `variants/<v>/state.json`、`layout_2d.png` 及 `hd room-view --room all` 房间边界与家具坐标摘要；
+- 已通过校验的平面状态 `variants/<v>/state.json`、`layout_2d.png` 及 `forma room-view --room all` 房间边界与家具坐标摘要；
 - 粗模场景 `coarse.blend` 与待锁定的机位契约 `variants/<v>/cameras.json`。
 
 ## 3. 标准工具与 AI 自由发挥区
@@ -28,7 +28,7 @@ description: "[效果图主链路] 步骤 5：平面方案白模相机选位、�
    - **画幅与水平锁死**：采用 `16:9` 宽横幅（粗模 `1600×900` / 精模 `1920×1080`）；始终锁死 `target_z == eye_z` 确保所有墙角、柜缝竖线绝对垂直（可用 `shift_y: -0.02 ~ -0.04` 微调天地留白）；
    - **视高 `eye_z`**：客厅/卧室取 `1.08~1.18m`（越沙发背取 `1.15~1.22m`）；餐厅/岛台/书房/厨卫取 `1.18~1.28m`；
    - **焦段 `focal_mm`**：公区与跨区长纵轴取 `26~32mm`；紧凑卧卫取 `24~28mm`；
-   - **渲染核验**：编写或精调 `cameras.json` 后执行 `hd shot-suite variants/<v>/state.json -o variants/<v>/shots_coarse --mode coarse --cameras variants/<v>/cameras.json`，读 `_qa_sheet*.jpg` 目视确认构图。
+   - **渲染核验**：编写或精调 `cameras.json` 后执行 `forma shot-suite variants/<v>/state.json -o variants/<v>/shots_coarse --mode coarse --cameras variants/<v>/cameras.json`，读 `_qa_sheet*.jpg` 目视确认构图。
 
 ## 4. 交付目标与验收标准
 

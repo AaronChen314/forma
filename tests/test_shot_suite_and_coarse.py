@@ -12,15 +12,15 @@ from pathlib import Path
 import ezdxf
 import pytest
 
-from hd.assets.normalizer import find_blender_binary
-from hd.blender.build_floor import _attach_asset_paths, build_floor_via_blender
-from hd.blender.contact_sheet import build_contact_sheets
-from hd.blender.render_suite import run_render_suite
-from hd.blender.shot_suite import run_shot_suite
-from hd.dwg.overlay import render_alpha_overlay
+from forma.assets.normalizer import find_blender_binary
+from forma.blender.build_floor import _attach_asset_paths, build_floor_via_blender
+from forma.blender.contact_sheet import build_contact_sheets
+from forma.blender.render_suite import run_render_suite
+from forma.blender.shot_suite import run_shot_suite
+from forma.dwg.overlay import render_alpha_overlay
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-BLENDER_SRC = REPO_ROOT / "src" / "hd" / "blender"
+BLENDER_SRC = REPO_ROOT / "src" / "forma" / "blender"
 
 # Minimal valid 1x1 RGB PNG bytes for deterministic contact-sheet tests without Pillow
 _TINY_PNG = (
@@ -139,7 +139,7 @@ def _make_four_room_project(tmp_path: Path) -> Path:
 
 
 def test_contact_sheets_three_tier_fallbacks_and_fail_loud(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    import hd.blender.contact_sheet as cs_mod
+    import forma.blender.contact_sheet as cs_mod
 
     with pytest.raises(FileNotFoundError):
         build_contact_sheets(tmp_path / "missing_dir")

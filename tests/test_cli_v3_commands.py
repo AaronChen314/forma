@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from hd.cli import main as cli_main
+from forma.cli import main as cli_main
 
 
 def _run_cli_json(argv: list[str], capsys) -> tuple[int, dict[str, object]]:
@@ -44,7 +44,7 @@ def test_init_render_profile_physically_isolates_engineering_skills(tmp_path: Pa
     ws_full = tmp_path / "ws_full"
     rc_f, _ = _run_cli_json(["init", str(ws_full)], capsys)
     assert rc_f == 0
-    assert (ws_full / "skills" / "homedesign-master" / "SKILL.md").is_file()
+    assert (ws_full / "skills" / "forma-master" / "SKILL.md").is_file()
     assert (ws_full / "skills" / "hvac-climate-design" / "SKILL.md").is_file()
 
 

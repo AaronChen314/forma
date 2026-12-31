@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from hd.cli import main
-from hd.quotation.takeoff import compute_hardscape_and_material_takeoff
-from hd.spatial.solver import load_scene, solve_scene
+from forma.cli import main
+from forma.quotation.takeoff import compute_hardscape_and_material_takeoff
+from forma.spatial.solver import load_scene, solve_scene
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PROJECT_01_STATE = REPO_ROOT / "projects" / "project_01" / "variants" / "v1_default" / "state.json"

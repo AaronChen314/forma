@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from hd.dwg.millwork_elevation_svg import render_millwork_elevations
-from hd.spatial.room_slice import inspect_room_slice, patch_scene_item
-from hd.spatial.solver import load_scene, room_target_soffit_mm, solve_scene
-from hd.spatial.validator import run_solve_check, validate_scene
+from forma.dwg.millwork_elevation_svg import render_millwork_elevations
+from forma.spatial.room_slice import inspect_room_slice, patch_scene_item
+from forma.spatial.solver import load_scene, room_target_soffit_mm, solve_scene
+from forma.spatial.validator import run_solve_check, validate_scene
 
 
 def _make_two_room_project(
@@ -393,8 +393,8 @@ def test_millwork_elevation_svg_and_room_slice_patcher(tmp_path: Path) -> None:
         patch_scene_item(state_path, "ghost_item", {"size_mm": [400.0, 400.0, 400.0]})
 
     # Single-column horizontal-drawer chest (斗柜) compiles to stacked Drawer_0..Drawer_4 fronts (not vertical doors)
-    from hd.exporters.clay_dae import compile_item_clay_parts
-    from hd.schema import CabinetLOD200, MillworkBaySpec, PlacementSpec, SceneItem, Transform3D
+    from forma.exporters.clay_dae import compile_item_clay_parts
+    from forma.schema import CabinetLOD200, MillworkBaySpec, PlacementSpec, SceneItem, Transform3D
 
     chest_item = SceneItem(
         id="ms_tallboy",

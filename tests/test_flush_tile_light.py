@@ -5,11 +5,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from hd.blender.hardscape_prep import build_hardscape_data
-from hd.quotation.takeoff import compute_hardscape_and_material_takeoff
-from hd.schema import Opening, Wall
-from hd.spatial.geom import door_swing_polygon, wall_polygon
-from hd.spatial.solver import load_scene, solve_scene
+from forma.blender.hardscape_prep import build_hardscape_data
+from forma.quotation.takeoff import compute_hardscape_and_material_takeoff
+from forma.schema import Opening, Wall
+from forma.spatial.geom import door_swing_polygon, wall_polygon
+from forma.spatial.solver import load_scene, solve_scene
 
 
 def test_wall_flush_aligns_thick_and_thin_walls_seamlessly() -> None:

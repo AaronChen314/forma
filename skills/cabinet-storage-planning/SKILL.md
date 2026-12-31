@@ -19,10 +19,10 @@ description: "[工程深化专项·纯效果图流禁读] 定制柜内部收纳�
 
 | 链路位置 | 关联 Skill 相对路径 | 职责边界与交接数据 |
 | :--- | :--- | :--- |
-| **上游：平面与 LOD 200 立面** | [`../spatial-design/SKILL.md`](../spatial-design/SKILL.md) → [`../interior-rules/SKILL.md`](../interior-rules/SKILL.md) → [`../elevation-and-3d-staging/SKILL.md`](../elevation-and-3d-staging/SKILL.md) | 平面预留柜深（衣柜 `600~680` / 鞋柜 `380` / 800库 `800`）→ `lod200.bays` 竖向分舱与 `align_top: "soffit"` → `hd millwork-elevations` 全屋立面展开防漏 |
+| **上游：平面与 LOD 200 立面** | [`../spatial-design/SKILL.md`](../spatial-design/SKILL.md) → [`../interior-rules/SKILL.md`](../interior-rules/SKILL.md) → [`../elevation-and-3d-staging/SKILL.md`](../elevation-and-3d-staging/SKILL.md) | 平面预留柜深（衣柜 `600~680` / 鞋柜 `380` / 800库 `800`）→ `lod200.bays` 竖向分舱与 `align_top: "soffit"` → `forma millwork-elevations` 全屋立面展开防漏 |
 | **一阶（本技能 · 可选加分项）** | `cabinet-storage-planning/SKILL.md` + `references/*.md` | 拆板前场景自适应厘清家庭物品、南北防尘防霉、**外立面门扇严格等分**、**房间进门动线顺序**与特殊人群工学，输出分仓净空、零底板仓位与柜内水电点位 |
 | **二阶：2D 扣尺与六类板件 BOM** | [`../custom-millwork-design/SKILL.md`](../custom-millwork-design/SKILL.md) | 承接一阶分仓方案，执行毛坯→完成面→下单净尺三级 `Range` 扣减、`X-Y-Z` 开门防撞联立方程、`18+18` vs `18` 立板判定与 **6 类板件精确块数（Piece-Count BOM）** |
-| **三阶：LOD 350 单柜 3D 工作台** | [`../millwork-studio/SKILL.md`](../millwork-studio/SKILL.md) | 承接 `unit_spec.json` 参数运行 `hd millwork-studio`，生成独立单柜 `.blend/.skp`、三态棚拍、四合一施工总装图（`.svg/.png/.dxf/.dwg`）与开料拆单 CSV |
+| **三阶：LOD 350 单柜 3D 工作台** | [`../millwork-studio/SKILL.md`](../millwork-studio/SKILL.md) | 承接 `unit_spec.json` 参数运行 `forma millwork-studio`，生成独立单柜 `.blend/.skp`、三态棚拍、四合一施工总装图（`.svg/.png/.dxf/.dwg`）与开料拆单 CSV |
 | **跨专业协同：水电/灯光/暖通/报价/盲审** | [`../mep-rules/SKILL.md`](../mep-rules/SKILL.md) · [`../lighting-design/SKILL.md`](../lighting-design/SKILL.md) · [`../hvac-climate-design/SKILL.md`](../hvac-climate-design/SKILL.md) · [`../project-quotation/SKILL.md`](../project-quotation/SKILL.md) · [`../plans-examiner/SKILL.md`](../plans-examiner/SKILL.md) | 柜内插座/网口标 `label="柜内预留"` & 鞋柜吞强电箱；立板 `45°` 偏光灯槽 & 顶舱 `24V` 驱动检修位；柜底禁铺地暖 & 分集水器无底板仓；五金增项 vs 天马留白省预算；盲审防挡抽/防不等分 |
 
 ---

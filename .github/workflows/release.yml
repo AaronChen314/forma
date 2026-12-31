@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   release:
-    name: Build, Test & Release (homedesign-kit / hd)
+    name: Build, Test & Release (forma)
     runs-on: ubuntu-latest
 
     steps:
@@ -56,7 +56,7 @@ jobs:
           rm -rf dist
           uv build
           tar --exclude='__pycache__' --exclude='*.pyc' --exclude='.DS_Store' \
-            -czf dist/homedesign-skills-and-scripts.tar.gz skills scripts AGENTS.md README.md
+            -czf dist/forma-skills-and-scripts.tar.gz skills scripts AGENTS.md README.md
           cd dist
           sha256sum *.whl *.tar.gz > SHA256SUMS.txt
           ls -la
@@ -64,10 +64,10 @@ jobs:
       - name: Smoke-test built wheel CLI
         run: |
           WHEEL_PATH=$(ls dist/*.whl | head -n 1)
-          uv run --isolated --no-project --with "$WHEEL_PATH" hd --help
-          uv run --isolated --no-project --with "$WHEEL_PATH" hd doctor
-          uv run --isolated --no-project --with "$WHEEL_PATH" hd init /tmp/smoke_ws
-          test -f /tmp/smoke_ws/skills/homedesign-master/SKILL.md
+          uv run --isolated --no-project --with "$WHEEL_PATH" forma --help
+          uv run --isolated --no-project --with "$WHEEL_PATH" forma doctor
+          uv run --isolated --no-project --with "$WHEEL_PATH" forma init /tmp/smoke_ws
+          test -f /tmp/smoke_ws/skills/forma-master/SKILL.md
           test -f /tmp/smoke_ws/scripts/arch_guard.py
           test -f /tmp/smoke_ws/AGENTS.md
 
@@ -102,25 +102,25 @@ jobs:
           prerelease: ${{ steps.meta.outputs.prerelease }}
           generate_release_notes: true
           body: |
-            ### 安装 `hd` CLI (`homedesign-kit`)
+            ### 安装 `forma` CLI
 
             **方式一：使用 `uv`（推荐）**
             ```bash
             uv tool install https://github.com/${{ github.repository }}/releases/download/${{ steps.meta.outputs.tag }}/${{ steps.meta.outputs.wheel_file }}
-            hd doctor
+            forma doctor
             ```
 
             **方式二：使用 `pipx` / `pip`**
             ```bash
             pip install https://github.com/${{ github.repository }}/releases/download/${{ steps.meta.outputs.tag }}/${{ steps.meta.outputs.wheel_file }}
-            hd doctor
+            forma doctor
             ```
 
-            > 如需 `hd ingest`（图片/PDF 预处理），请额外安装 `[ingest]` 依赖：`uv tool install "homedesign-kit[ingest] @ https://github.com/${{ github.repository }}/releases/download/${{ steps.meta.outputs.tag }}/${{ steps.meta.outputs.wheel_file }}"`
+            > 如需 `forma ingest`（图片/PDF 预处理），请额外安装 `[ingest]` 依赖：`uv tool install "forma[ingest] @ https://github.com/${{ github.repository }}/releases/download/${{ steps.meta.outputs.tag }}/${{ steps.meta.outputs.wheel_file }}"`
 
             ### 配套 `skills/` 与 `scripts/`
-            - 已内置在 `.whl` 安装包中：执行 `hd init <工作目录>` 即可自动释放 `skills/`、`scripts/` 与 `AGENTS.md`。
-            - 亦可通过附件 `homedesign-skills-and-scripts.tar.gz` 单独下载。
+            - 已内置在 `.whl` 安装包中：执行 `forma init <工作目录>` 即可自动释放 `skills/`、`scripts/` 与 `AGENTS.md`。
+            - 亦可通过附件 `forma-skills-and-scripts.tar.gz` 单独下载。
           files: |
             dist/*.whl
             dist/*.tar.gz

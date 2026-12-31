@@ -7,10 +7,10 @@ from pathlib import Path
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 
-from hd.blender.hardscape_prep import build_hardscape_data
-from hd.spatial.geom import item_polygon, wall_polygon, wall_unit_vectors
-from hd.spatial.mep_geom import resolve_mep_geometry
-from hd.spatial.solver import ResolvedScene, load_scene, room_target_soffit_mm, solve_scene
+from forma.blender.hardscape_prep import build_hardscape_data
+from forma.spatial.geom import item_polygon, wall_polygon, wall_unit_vectors
+from forma.spatial.mep_geom import resolve_mep_geometry
+from forma.spatial.solver import ResolvedScene, load_scene, room_target_soffit_mm, solve_scene
 
 _ROOM_STD: dict[str, tuple[float, float, float, int, float]] = {
     "living": (0.75, 100.0, 300.0, 3500, 1.0 / 7.0), "dining": (0.75, 150.0, 350.0, 3000, 0.0),

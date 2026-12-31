@@ -415,7 +415,7 @@ def _prepare_3d_payload(state_path: Path, plan_path: Path, out_dir: Path) -> dic
 
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from check_and_render_hvac_2d import _chamfer_polyline, _generate_zone_continuous_pipe, _is_fixed_grounded_blocker
-    from hd.spatial.solver import load_scene, solve_scene
+    from forma.spatial.solver import load_scene, solve_scene
 
     scene = solve_scene(load_scene(state_path))
     plan = json.loads(plan_path.read_text(encoding="utf-8"))
@@ -1385,8 +1385,8 @@ def _main_host() -> None:
     ap.add_argument("--only-views", type=str, default="")
     args = ap.parse_args()
 
-    from hd.assets.normalizer import find_blender_binary
-    from hd.blender.build_floor import build_floor_via_blender
+    from forma.assets.normalizer import find_blender_binary
+    from forma.blender.build_floor import build_floor_via_blender
 
     state_path = args.state_json.resolve()
     plan_path = args.plan.resolve()
@@ -1410,7 +1410,7 @@ def _main_host() -> None:
     if blender_bin is None:
         raise FileNotFoundError("Headless Blender binary not found via find_blender_binary()")
 
-    log_dir = variant_dir / ".hd_logs"
+    log_dir = variant_dir / ".forma_logs"
     log_dir.mkdir(parents=True, exist_ok=True)
     log_file = log_dir / "hvac_3d_build_render.log"
 

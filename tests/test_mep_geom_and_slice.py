@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from hd.spatial.mep_geom import resolve_mep_geometry
-from hd.spatial.room_slice import inspect_room_slice
-from hd.spatial.solver import load_scene, solve_scene
+from forma.spatial.mep_geom import resolve_mep_geometry
+from forma.spatial.room_slice import inspect_room_slice
+from forma.spatial.solver import load_scene, solve_scene
 
 
 def _write_two_room_mep(tmp_path: Path, mep_payload: dict[str, object]) -> Path:

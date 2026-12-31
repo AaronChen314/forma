@@ -14,8 +14,8 @@ description: "[工程深化专项·纯效果图流禁读] 独立只读盲审员�
 主 Agent 唤起独立审图子 Agent 时，仅向其提供以下成品路径（不附带设计过程中的解释或辩解）：
 1. 平面与叠图：`variants/<v>/layout_2d.png`、`variants/<v>/overlay/unmodeled_diff.png`
 2. 标高与立面：`base/elevation_markers.png`、`variants/<v>/elevations/*.svg`
-3. 空间与水电数据：`variants/<v>/state.json`（或按房 `hd room-view` 切片）、水电分色总平图 `variants/<v>/mep_layout_2d.png`、三维开槽排管交底图 `variants/<v>/renders_mep/*.png` 及第 06/07 张水电施工图（若已导出）
-4. 最新 `hd solve-check` JSON 摘要（确认几何硬碰撞已归零）
+3. 空间与水电数据：`variants/<v>/state.json`（或按房 `forma room-view` 切片）、水电分色总平图 `variants/<v>/mep_layout_2d.png`、三维开槽排管交底图 `variants/<v>/renders_mep/*.png` 及第 06/07 张水电施工图（若已导出）
+4. 最新 `forma solve-check` JSON 摘要（确认几何硬碰撞已归零）
 
 ---
 
@@ -58,4 +58,4 @@ description: "[工程深化专项·纯效果图流禁读] 独立只读盲审员�
 ```
 
 - **判定规则**：存在任意一条 `L0` 或 `L1` 缺陷、或明确无法现场施工的 `L2` 缺陷时，必须判定 **`REJECT`**。
-- **整改闭环**：若判定 `REJECT`，主 Agent 严格按 `L0 → L3` 优先级（高优先级死守、低优先级让步）使用 `hd item-patch` 修改 `state.json` 并重跑 `hd solve-check`，完成后将更新后的图纸再次提交盲审直至 `PASS`。
+- **整改闭环**：若判定 `REJECT`，主 Agent 严格按 `L0 → L3` 优先级（高优先级死守、低优先级让步）使用 `forma item-patch` 修改 `state.json` 并重跑 `forma solve-check`，完成后将更新后的图纸再次提交盲审直至 `PASS`。

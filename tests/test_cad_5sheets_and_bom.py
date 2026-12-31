@@ -8,13 +8,13 @@ from pathlib import Path
 
 import ezdxf
 
-from hd.dwg.beam_elev_hints import extract_elevation_and_beam_hints
-from hd.dwg.parser import parse_dwg_sheet
-from hd.exporters.dwg_sheets import SHEET_TITLES
-from hd.exporters.to_bom import export_bom
-from hd.exporters.to_dwg import STANDARD_LAYERS, export_layered_dxf
-from hd.exporters.to_skp import DESIGNER_SKP_LAYERS, export_skp_bridge
-from hd.spatial.solver import load_scene, solve_scene
+from forma.dwg.beam_elev_hints import extract_elevation_and_beam_hints
+from forma.dwg.parser import parse_dwg_sheet
+from forma.exporters.dwg_sheets import SHEET_TITLES
+from forma.exporters.to_bom import export_bom
+from forma.exporters.to_dwg import STANDARD_LAYERS, export_layered_dxf
+from forma.exporters.to_skp import DESIGNER_SKP_LAYERS, export_skp_bridge
+from forma.spatial.solver import load_scene, solve_scene
 
 
 def _build_rich_variant_state(tmp_path: Path) -> Path:

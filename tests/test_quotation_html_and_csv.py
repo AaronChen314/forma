@@ -10,12 +10,12 @@ from pathlib import Path
 
 import pytest
 
-from hd.quotation.engine import (
+from forma.quotation.engine import (
     assemble_project_quotation,
     export_quotation_files,
     run_shanghai_quotation,
 )
-from hd.quotation.models import (
+from forma.quotation.models import (
     CabinetAddonTakeoff,
     CabinetUnitTakeoff,
     ProjectQuotation,
@@ -24,7 +24,7 @@ from hd.quotation.models import (
     RawTakeoffLine,
     TierPriceTriplet,
 )
-from hd.quotation.report_html import write_quotation_workbench_html
+from forma.quotation.report_html import write_quotation_workbench_html
 
 
 def _mk_rate(

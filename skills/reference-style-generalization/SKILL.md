@@ -13,19 +13,19 @@ description: "[工程深化专项·纯效果图流禁读] 参考美图七通道�
 
 ---
 
-## 一、第一步：用 `hd` 锁定零风格偏见的确定性空间骨架
+## 一、第一步：用 `forma` 锁定零风格偏见的确定性空间骨架
 
 无论做多少套风格发散，建筑红线、人体工学净距与空间透视关系必须由确定性几何底座严格锚定：
 
-1. 在 `variants/<v>/state.json` 中将基础色板设为零偏见中性基底 `"palette_name": "neutral_studio"`，确保 `hd solve-check` 达到 `0 errors`；
+1. 在 `variants/<v>/state.json` 中将基础色板设为零偏见中性基底 `"palette_name": "neutral_studio"`，确保 `forma solve-check` 达到 `0 errors`；
 2. 快速产出零透视畸变的干净空间体块锚点图：
-   - **人在室内满屏平视 / 盒中盒无死角白模（~18s）**：`hd render-suite variants/<v>/state.json --stage inroom -o variants/<v>/renders_inroom/`
+   - **人在室内满屏平视 / 盒中盒无死角白模（~18s）**：`forma render-suite variants/<v>/state.json --stage inroom -o variants/<v>/renders_inroom/`
 
 ---
 
 ## 二、第二步：参考美图「构造骨相 × 七通道材质 × 软装器型」三维解构
 
-动笔前先用多模态视觉完整吃透 `inputs/` 下参考美图的三层设计 DNA（按需运行 `hd schema style_channels` 查看七通道字段契约）：
+动笔前先用多模态视觉完整吃透 `inputs/` 下参考美图的三层设计 DNA（按需运行 `forma schema style_channels` 查看七通道字段契约）：
 
 | 解构维度 | 必提关键特征（拒绝笼统形容词） | 示例对比（如：现代自然 vs 中古风） |
 | :--- | :--- | :--- |
@@ -44,8 +44,8 @@ description: "[工程深化专项·纯效果图流禁读] 参考美图七通道�
 
 ### 轨道 B：可编辑真 3D 场景深化交付（适合导出 `.blend` / `.skp` 与物理光追成片）
 1. **落盘项目七通道自定义色板**：在 `<project>/assets/palettes/<style_name>.json` 中基于 `"extends": "neutral_studio"` 写入 `"color_temp_k"` 与 `"channels": {"wall": ..., "ceiling": ..., "floor": ..., "wood": ..., "stone": ..., "metal": ..., "fabric": ...}`，并在 `state.json` 的 `style.palette_name` 中引用；
-2. **直接面向公网免费源检索高匹配家具模型**：当本地白名单库无高度匹配的器型时，直接使用外部免费 3D 模型工具链（`3d-assets`、`blender-assets`、`sketchfab` 或 `hd asset-search`）按英文造型词检索并经 `hd asset-fetch` 归一化接入（详见 [furniture-3d-assets](../furniture-3d-assets/SKILL.md)），`bpy_pbr.py` 会保持导入模型原生木种与织物色彩不被强行染色；
-3. **项目级自由 `bpy` 造型脚本 + 极轻底线护栏**：遇到弧面悬浮背景墙、斜顶木梁、圆拱门洞、异形岛台等非标硬装构造，**绝不往 `src/hd/blender/` 通用代码塞特化逻辑**，而是读取 `base_shell.json` / `state.json` 的确定性毫米坐标，在 `<project>/variants/<v>/` 下由 AI 自由编写原生 Blender `bpy` 深化脚本；生成 `.blend` 后仅运行一行轻量几何红线体检即可：
+2. **直接面向公网免费源检索高匹配家具模型**：当本地白名单库无高度匹配的器型时，直接使用外部免费 3D 模型工具链（`3d-assets`、`blender-assets`、`sketchfab` 或 `forma asset-search`）按英文造型词检索并经 `forma asset-fetch` 归一化接入（详见 [furniture-3d-assets](../furniture-3d-assets/SKILL.md)），`bpy_pbr.py` 会保持导入模型原生木种与织物色彩不被强行染色；
+3. **项目级自由 `bpy` 造型脚本 + 极轻底线护栏**：遇到弧面悬浮背景墙、斜顶木梁、圆拱门洞、异形岛台等非标硬装构造，**绝不往 `src/forma/blender/` 通用代码塞特化逻辑**，而是读取 `base_shell.json` / `state.json` 的确定性毫米坐标，在 `<project>/variants/<v>/` 下由 AI 自由编写原生 Blender `bpy` 深化脚本；生成 `.blend` 后仅运行一行轻量几何红线体检即可：
    ```bash
    blender -b variants/<v>/scene.blend --python-exit-code 1 -P scripts/check_blend_geometry.py -- --base base/base_shell.json
    ```

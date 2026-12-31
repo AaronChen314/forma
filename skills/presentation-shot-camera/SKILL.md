@@ -16,7 +16,7 @@ description: "[工程深化专项·纯效果图流禁读] 客户汇报级 3D 分
 ### 1. 标准一键汇报出图（零脚本）
 ```bash
 # 每个主要空间自动输出：1 张严格正视大场景 + 1 张 45° 浅景深微距特写（共 2x/房）
-hd render-suite variants/<v>/state.json --stage pbr \
+forma render-suite variants/<v>/state.json --stage pbr \
   --camera-style presentation --angles-per-room 2 --samples 64 \
   -o variants/<v>/renders_presentation/
 
@@ -27,7 +27,7 @@ hd render-suite variants/<v>/state.json --stage pbr \
 无需重建 `.blend`：直接读取已生成的 `render_suite_job.json`（保留全部校准后的 `window_portals`、`downlights_m`、`cabinet_lights_m`、`sconce_lights_m`、`hdri_path` 与 `.ies` 光域网），**仅覆写 `views` 数组**并调用纯 Blender 渲染器：
 ```bash
 blender -b <renders_dir>/scene.blend \
-  -P src/hd/blender/bpy_suite_render.py -- <custom_presentation_job.json>
+  -P src/forma/blender/bpy_suite_render.py -- <custom_presentation_job.json>
 ```
 `bpy_suite_render.py` 原生支持单镜头可选字段：`clip_start`、`shift_y`、`dof_fstop` 与 `focus_distance_m`。
 

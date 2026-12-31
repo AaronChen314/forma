@@ -1,4 +1,4 @@
-# homedesign-kit (`hd`)
+# Forma (`forma`)
 
 纯确定性家装设计 Agent 全平层工具箱（Harness-Native 架构）。配合 Antigravity / Claude Code / Codex 等多模态 GUI Harness 使用：所有识图消歧、审美设计与多方案决策由外部 Harness 完成；本仓库 **100% 仅负责确定性的 CAD 切岛解析、原图标高/梁位提取、1:1 矢量/PNG 渲染与半透明叠图差分复核、毫米级空间坐标解算、三维竖向碰撞校验、2D 木作立面展开、白模先行四阶 Cycles 光追渲染、独立单柜 LOD 350 深化、上海三档全案硬装·主材·定制木作预算生成与零断链工程交付包编译**。
 
@@ -9,10 +9,10 @@
 ### 1. Python 环境安装
 ```bash
 uv sync --extra dev
-uv run hd doctor
+uv run forma doctor
 ```
 
-### 2. 推荐系统工具（`hd doctor` 会自动检测并按系统芯片给出安装指引）
+### 2. 推荐系统工具（`forma doctor` 会自动检测并按系统芯片给出安装指引）
 - **ODA File Converter（强烈推荐，保障 AutoCAD 动态块 100% 无损展开与原生 `.dwg` 互转）**
   - 下载页：https://www.opendesign.com/guestfiles/oda_file_converter
   - **macOS (`arm64` / `x64`)**：下载对应 `.dmg`，将 `ODAFileConverter.app` 拖入 `/Applications`
@@ -23,7 +23,7 @@ uv run hd doctor
   - macOS：`brew install librsvg`｜Ubuntu/Debian：`sudo apt install librsvg2-bin`
 - **Blender 4.2 LTS+ / 5.x（用于无头 2.5D 立墙切洞、`1.5~2.5mm` 加权法线硬装微倒角与 `2.0mm` 暗缝定制木作建模、3D 资产自动净化及 `AgX + IES` Cycles GPU 光追渲染）**
   - macOS：`brew install --cask blender`｜官网：https://www.blender.org/download/
-- **SketchUp Desktop（可选，`hd export --open-skp` 可自动检测唤起并挂载 Ruby 6 大图层与漫游相机脚本）**
+- **SketchUp Desktop（可选，`forma export --open-skp` 可自动检测唤起并挂载 Ruby 6 大图层与漫游相机脚本）**
 
 ---
 
@@ -45,44 +45,44 @@ uv run hd doctor
 ## 三、核心 CLI 子命令与全平层工作流
 
 ### 1. 工程初始化与 CAD 1:1 识图对账
-- `hd doctor` — 检查 Python 依赖（`pydantic`、`shapely`、`ezdxf`）与 `oda_converter`、`dwg2dxf`、`rsvg_convert`、`blender`、`sketchup` 可用状态
-- `hd init <project_dir>` — 初始化 `inputs/`、`base/`（唯一只读物理底图）、`variants/`（多方案并行目录）、`assets/` 与 `.hd_logs/` 工作区骨架
-- `hd ingest <photo|pdf> [-o <out_dir>] [--page 0] [--corners x1,y1,...] [--aspect W:H] [--grade photo_ref]` — 非 DWG 输入极薄预处理（EXIF 摆正、参考标尺网格、可选 4 点轻量拉平、PDF 高清渲染；需可选依赖 `uv sync --extra ingest`），交由多模态 AI 直落 `BaseShell`
-- `hd inspect-dwg <raw.dwg|dxf> [--gap 2000] -o <inputs_dir>` — 模型空间连通域自动切岛拆图（默认间距阈值 `2000mm`），产出 `sheets_index.svg`/`.png` 与 `sheets_manifest.json`
-- `hd parse-dwg <raw.dwg|dxf> --sheet <id> [--gap 2000] -o <out_dir>` — 提取单张子图并归零，全量解码中文图层/文字、展开动态块可见包围盒、提取非闭合折线（`open_line`）与原图标高/结构梁提示（`elevation_hints`），输出 `preview_1to1.svg`/`.png`、`annotated.svg`/`.png` 与 `candidates.json`
-- `hd overlay <raw.dwg|dxf> --sheet <id> --base <base.json> [--state <state.json>] [--gap 2000] -o <overlay_dir>` — 生成 1:1 半透明 CAD 叠图（全图 + `q1_nw..q4_se` 四象限高清放大图）；传入 `--state` 时同步产出未建模笔画荧光差分图 `unmodeled_diff.png`
+- `forma doctor` — 检查 Python 依赖（`pydantic`、`shapely`、`ezdxf`）与 `oda_converter`、`dwg2dxf`、`rsvg_convert`、`blender`、`sketchup` 可用状态
+- `forma init <project_dir>` — 初始化 `inputs/`、`base/`（唯一只读物理底图）、`variants/`（多方案并行目录）、`assets/` 与 `.forma_logs/` 工作区骨架
+- `forma ingest <photo|pdf> [-o <out_dir>] [--page 0] [--corners x1,y1,...] [--aspect W:H] [--grade photo_ref]` — 非 DWG 输入极薄预处理（EXIF 摆正、参考标尺网格、可选 4 点轻量拉平、PDF 高清渲染；需可选依赖 `uv sync --extra ingest`），交由多模态 AI 直落 `BaseShell`
+- `forma inspect-dwg <raw.dwg|dxf> [--gap 2000] -o <inputs_dir>` — 模型空间连通域自动切岛拆图（默认间距阈值 `2000mm`），产出 `sheets_index.svg`/`.png` 与 `sheets_manifest.json`
+- `forma parse-dwg <raw.dwg|dxf> --sheet <id> [--gap 2000] -o <out_dir>` — 提取单张子图并归零，全量解码中文图层/文字、展开动态块可见包围盒、提取非闭合折线（`open_line`）与原图标高/结构梁提示（`elevation_hints`），输出 `preview_1to1.svg`/`.png`、`annotated.svg`/`.png` 与 `candidates.json`
+- `forma overlay <raw.dwg|dxf> --sheet <id> --base <base.json> [--state <state.json>] [--gap 2000] -o <overlay_dir>` — 生成 1:1 半透明 CAD 叠图（全图 + `q1_nw..q4_se` 四象限高清放大图）；传入 `--state` 时同步产出未建模笔画荧光差分图 `unmodeled_diff.png`
 
 ### 2. 空间解算、低上下文单房微调与前置双立面门禁
-- `hd solve-check <variants/v1/state.json> [--no-write]` — 对账承重红线，解算贴墙/转角/联动/台面吸附（`on_top_of`）/窗龛内嵌（`in_opening`）/自动齐边吊（`lod200.align_top`）与异形多边形木作（`polygon_mm`），执行平面净距与三维竖向规则体检（积灰缝、吊柜挡窗、立体穿插），刷新 `layout_2d.svg`/`.png` 并自动保存通过快照（`--no-write` 仅校验不落盘）
-- `hd schema [topic]` — 渐进式按需暴露数据契约（无参输出 8 大契约目录，传入 `base_shell` / `variant_state` / `placement` / `millwork_lod200` / `mep` / `underlay_audit` / `style_channels` / `quote_profile` 实时反射对应 Pydantic 字段签名与默认值，免除全量通读 `schema.py`）
-- `hd room-view <state.json> --room <room_id>` — 提取单房间 ~30 行紧凑切片（墙洞、边吊标高 `soffit_z_mm`、构件高程与单房碰撞诊断），降低 90% 上下文 Token 开销
-- `hd item-patch <state.json> --id <item_id> --set '<json>'` — 对单个 `SceneItem` 执行增量深合并修补（或新增构件）并自动触发 `solve-check` 闭环复验
-- `hd elevation-map <base/base_shell.json> -o <out_dir>` — 自动归并连续飘窗/弧窗并生成全屋层高与门窗离地/窗高/顶标高确认图 `elevation_markers.svg`/`.png`
-- `hd millwork-elevations <state.json> [--room <room_id>] [-o <elevations_dir>]` — 生成各房间与全屋汇总 2D 定制木作立面展开图（`.svg`，默认输出至 `<variant_dir>/elevations/`），前置核查齐边吊 `SOFFIT`、浅上柜退台并彻底杜绝漏建顶部吊柜与镜柜
+- `forma solve-check <variants/v1/state.json> [--no-write]` — 对账承重红线，解算贴墙/转角/联动/台面吸附（`on_top_of`）/窗龛内嵌（`in_opening`）/自动齐边吊（`lod200.align_top`）与异形多边形木作（`polygon_mm`），执行平面净距与三维竖向规则体检（积灰缝、吊柜挡窗、立体穿插），刷新 `layout_2d.svg`/`.png` 并自动保存通过快照（`--no-write` 仅校验不落盘）
+- `forma schema [topic]` — 渐进式按需暴露数据契约（无参输出 8 大契约目录，传入 `base_shell` / `variant_state` / `placement` / `millwork_lod200` / `mep` / `underlay_audit` / `style_channels` / `quote_profile` 实时反射对应 Pydantic 字段签名与默认值，免除全量通读 `schema.py`）
+- `forma room-view <state.json> --room <room_id>` — 提取单房间 ~30 行紧凑切片（墙洞、边吊标高 `soffit_z_mm`、构件高程与单房碰撞诊断），降低 90% 上下文 Token 开销
+- `forma item-patch <state.json> --id <item_id> --set '<json>'` — 对单个 `SceneItem` 执行增量深合并修补（或新增构件）并自动触发 `solve-check` 闭环复验
+- `forma elevation-map <base/base_shell.json> -o <out_dir>` — 自动归并连续飘窗/弧窗并生成全屋层高与门窗离地/窗高/顶标高确认图 `elevation_markers.svg`/`.png`
+- `forma millwork-elevations <state.json> [--room <room_id>] [-o <elevations_dir>]` — 生成各房间与全屋汇总 2D 定制木作立面展开图（`.svg`，默认输出至 `<variant_dir>/elevations/`），前置核查齐边吊 `SOFFIT`、浅上柜退台并彻底杜绝漏建顶部吊柜与镜柜
 
 ### 3. 3D 家具白名单库与外部资产净化接入
-- `hd asset-library <list|use|register> [--query <kw>] [--category <cat>] [--id <asset_id>] [--size W,D,H] [--asset-dir <dir>] [--tags <csv>] [--notes <text>] [--lib <dir>] [-o <assets_dir>]` — 检索、`<10ms` 离线复用或注册跨项目预验 3D 资产白名单库 `assets_library/`（默认 `-o assets`）
-- `hd asset-search <query> [--source <blenderkit|polyhaven|all>] [--limit 6]` — 检索外部免鉴权开源 3D 家具模型库（默认 `--source blenderkit`、`--limit 6`）
-- `hd asset-fetch <source_ref> --id <name> --size W,D,H [--align-front 0] [--preserve-xy-aspect] [-o <assets_dir>]` — 下载外部模型并自动执行毛发粒子剥离、`Alpha=0`/纯黑 `(0,0,0)` 材质自愈（`hygiene_report.json`）、`+Y` 正面归一化（社区 `-Y` 模型常传 `--align-front 180`）及 `400×400` 四向正交核验拼图（`<id>_quad_preview.png`）
-- `hd asset-prep <source.glb|blend|obj|fbx> --id <name> --size W,D,H [--align-front <deg>] [--preserve-xy-aspect] [-o <assets_dir>]` — 对本地 3D 源文件执行同等净化、尺寸归零与四向预览生成
+- `forma asset-library <list|use|register> [--query <kw>] [--category <cat>] [--id <asset_id>] [--size W,D,H] [--asset-dir <dir>] [--tags <csv>] [--notes <text>] [--lib <dir>] [-o <assets_dir>]` — 检索、`<10ms` 离线复用或注册跨项目预验 3D 资产白名单库 `assets_library/`（默认 `-o assets`）
+- `forma asset-search <query> [--source <blenderkit|polyhaven|all>] [--limit 6]` — 检索外部免鉴权开源 3D 家具模型库（默认 `--source blenderkit`、`--limit 6`）
+- `forma asset-fetch <source_ref> --id <name> --size W,D,H [--align-front 0] [--preserve-xy-aspect] [-o <assets_dir>]` — 下载外部模型并自动执行毛发粒子剥离、`Alpha=0`/纯黑 `(0,0,0)` 材质自愈（`hygiene_report.json`）、`+Y` 正面归一化（社区 `-Y` 模型常传 `--align-front 180`）及 `400×400` 四向正交核验拼图（`<id>_quad_preview.png`）
+- `forma asset-prep <source.glb|blend|obj|fbx> --id <name> --size W,D,H [--align-front <deg>] [--preserve-xy-aspect] [-o <assets_dir>]` — 对本地 3D 源文件执行同等净化、尺寸归零与四向预览生成
 
 ### 4. 白模先行四阶渲染套件与无头 Blender 引擎
-- `hd palettes [--project <project_dir>]` — 列出零偏见七通道中性建筑基底（`neutral_studio`）、四套差异化内置风格基底（`minimal_microcement`、`oriental_quiet_luxury`、`french_cream`、`old_money_emerald`）及项目 `<project>/assets/palettes/*.json` 七通道（`wall/ceiling/floor/wood/stone/metal/fabric`）自定义色板
-- `hd render-suite <state.json> [--stage <clay|cutaway|pbr|both>] [--rooms <r1,r2>] [--samples 32] [--camera-style <auto|diagonal|axial|reverse|intimate|presentation>] [--angles-per-room <1|2|3>] [--script-only] [-o <renders_dir>]` — 零脚本多房间多角度自动化渲染套件（默认 `--stage pbr`、`--samples 32`、`--camera-style auto`、`--angles-per-room 1`，客户汇报成片推荐 `--samples 64 --camera-style presentation --angles-per-room 2` 输出「大场景严格水平正视 + 45° 长焦浅景深微距特写」）：支持 10 秒极速建筑素白模（`clay`）、每间房正反双向俯视去顶剖切白模（`cutaway`）及挂载 `AgX` 胶片色调映射、`2700K–2850K` 真实 `IES` 射灯/柜内扇形洗墙光斑、物理景深 `DOF`、物理 `Translucent` 透光纱帘、`650mm` 外偏窗户补光板、共享 4K PBR（含一体成型 `CounterMono_*` 无缝 L/U 石材台面、`ShaderNodeBevel` 与 `1.5~2.5mm` 实体倒角 / `2.0mm` 柜门工艺暗缝）与窗外 HDRI 的 Cycles GPU 光追成片（`pbr`）与 `suite_gallery.html` 画廊
-- `hd blender-build <state.json> -o <scene.blend> [--script-only]` — Shapely 2.5D Z-band 切洞 + 无头 Blender 全平层 LOD 200 建模
-- `hd blender-render <scene.blend> --resolved <resolved.json> [--view <room_id|birdseye>] [--angle <auto|diagonal|axial|reverse|intimate>] [--mode <draft|final>] [--script-only] -o <out.png>` — 单视角多风格防穿模两点透视相机定位与 Cycles GPU 补拍渲染（默认 `--view birdseye`、`--angle auto`、`--mode draft`）
+- `forma palettes [--project <project_dir>]` — 列出零偏见七通道中性建筑基底（`neutral_studio`）、四套差异化内置风格基底（`minimal_microcement`、`oriental_quiet_luxury`、`french_cream`、`old_money_emerald`）及项目 `<project>/assets/palettes/*.json` 七通道（`wall/ceiling/floor/wood/stone/metal/fabric`）自定义色板
+- `forma render-suite <state.json> [--stage <clay|cutaway|pbr|both>] [--rooms <r1,r2>] [--samples 32] [--camera-style <auto|diagonal|axial|reverse|intimate|presentation>] [--angles-per-room <1|2|3>] [--script-only] [-o <renders_dir>]` — 零脚本多房间多角度自动化渲染套件（默认 `--stage pbr`、`--samples 32`、`--camera-style auto`、`--angles-per-room 1`，客户汇报成片推荐 `--samples 64 --camera-style presentation --angles-per-room 2` 输出「大场景严格水平正视 + 45° 长焦浅景深微距特写」）：支持 10 秒极速建筑素白模（`clay`）、每间房正反双向俯视去顶剖切白模（`cutaway`）及挂载 `AgX` 胶片色调映射、`2700K–2850K` 真实 `IES` 射灯/柜内扇形洗墙光斑、物理景深 `DOF`、物理 `Translucent` 透光纱帘、`650mm` 外偏窗户补光板、共享 4K PBR（含一体成型 `CounterMono_*` 无缝 L/U 石材台面、`ShaderNodeBevel` 与 `1.5~2.5mm` 实体倒角 / `2.0mm` 柜门工艺暗缝）与窗外 HDRI 的 Cycles GPU 光追成片（`pbr`）与 `suite_gallery.html` 画廊
+- `forma blender-build <state.json> -o <scene.blend> [--script-only]` — Shapely 2.5D Z-band 切洞 + 无头 Blender 全平层 LOD 200 建模
+- `forma blender-render <scene.blend> --resolved <resolved.json> [--view <room_id|birdseye>] [--angle <auto|diagonal|axial|reverse|intimate>] [--mode <draft|final>] [--script-only] -o <out.png>` — 单视角多风格防穿模两点透视相机定位与 Cycles GPU 补拍渲染（默认 `--view birdseye`、`--angle auto`、`--mode draft`）
 
 ### 5. 独立单柜木作深化、上海三档全案报价、全套施工导出与零断链打包
-- `hd millwork-studio [--state <state.json> | --spec <unit_spec.json>] [--unit <filter>] [--samples 28] [--drawings-only] [--script-only] [--experimental-cnc-panels] -o <studio_dir>` — 与全屋模型彻底解耦的独立单柜 LOD 350 深化工作台：输出 `18/25/9mm` 真板件 `.blend/.glb/.dae`、SketchUp 开关门双标签脚本、三态棚拍（闭门 PBR / 去门内构五金 PBR / 微爆炸白模）、**四合一木作深化总装图（`.svg/.png/.dxf/.dwg`）**与开料拆单 CSV（默认严守人工可复核总装边界）
-- `hd quote <state.json> [--tier <standard|premium|luxury>] [--rates <rates.json>] [--mgmt-pct 6.0] [--tax-pct 3.38] [-o <quotation_dir>]` — 上海三档（`standard` 品质刚改 / 默认 `premium` 轻奢老钱 / `luxury` 高定奢宅，51 项定额拆解人工·辅材·主材并附几何算式溯源）**硬装基装 + 主材石材洁具门窗 + 全屋定制木作（投影基价 + 五金灯光奢石增项 + LOD 350 大板拆单参考）**确定性预算引擎：输出双份 Excel 就绪 CSV（`01_上海硬装主材定制总预算与分空间明细.csv`、`02_全屋定制柜分项报价表_投影加增项.csv`）、零依赖交互式网页工作台（`上海硬装主材定制报价工作台.html`，支持三档秒切、全包/纯半包切换、在线调量改价与 A4 横向打印导出 PDF）及结构化摘要 `quotation_shanghai.json`（默认输出至 `<variant_dir>/quotation/`）
-- `hd export <state.json> [--format <dwg|skp|bom|quote|all>] [--open-skp] [-o <exports_dir>]` — 并联导出 **5 图联排标准施工图包**（`<variant>_5sheets.dxf/.dwg`）、**6 大设计师图层 + 语义材质去重** SketchUp 模型（传入 `--open-skp` 自动唤起本机客户端）、**设计师报价级算量清单**（`bom_quotation.csv` / `bom.csv` / `bom.json`）及**上海三档全案报价套件**（传入 `--format quote` 或逗号组合如 `dwg,skp,bom,quote` 时同步生成至 `<exports_dir>/quotation/`）
-- `hd bundle [<state.json>] [-o <bundle_dir>] [--verify-only <bundle_dir>]` — 归集平面/立面图纸、白模与 PBR 渲染画廊、施工导出套件与木作深化成果，生成 `全屋成果交互画册.html` 与 `交付成果总览.md` 并执行引用完整性核验（支持 `--verify-only` 独立复检），输出 **0 断链**自包含交付包
+- `forma millwork-studio [--state <state.json> | --spec <unit_spec.json>] [--unit <filter>] [--samples 28] [--drawings-only] [--script-only] [--experimental-cnc-panels] -o <studio_dir>` — 与全屋模型彻底解耦的独立单柜 LOD 350 深化工作台：输出 `18/25/9mm` 真板件 `.blend/.glb/.dae`、SketchUp 开关门双标签脚本、三态棚拍（闭门 PBR / 去门内构五金 PBR / 微爆炸白模）、**四合一木作深化总装图（`.svg/.png/.dxf/.dwg`）**与开料拆单 CSV（默认严守人工可复核总装边界）
+- `forma quote <state.json> [--tier <standard|premium|luxury>] [--rates <rates.json>] [--mgmt-pct 6.0] [--tax-pct 3.38] [-o <quotation_dir>]` — 上海三档（`standard` 品质刚改 / 默认 `premium` 轻奢老钱 / `luxury` 高定奢宅，51 项定额拆解人工·辅材·主材并附几何算式溯源）**硬装基装 + 主材石材洁具门窗 + 全屋定制木作（投影基价 + 五金灯光奢石增项 + LOD 350 大板拆单参考）**确定性预算引擎：输出双份 Excel 就绪 CSV（`01_上海硬装主材定制总预算与分空间明细.csv`、`02_全屋定制柜分项报价表_投影加增项.csv`）、零依赖交互式网页工作台（`上海硬装主材定制报价工作台.html`，支持三档秒切、全包/纯半包切换、在线调量改价与 A4 横向打印导出 PDF）及结构化摘要 `quotation_shanghai.json`（默认输出至 `<variant_dir>/quotation/`）
+- `forma export <state.json> [--format <dwg|skp|bom|quote|all>] [--open-skp] [-o <exports_dir>]` — 并联导出 **5 图联排标准施工图包**（`<variant>_5sheets.dxf/.dwg`）、**6 大设计师图层 + 语义材质去重** SketchUp 模型（传入 `--open-skp` 自动唤起本机客户端）、**设计师报价级算量清单**（`bom_quotation.csv` / `bom.csv` / `bom.json`）及**上海三档全案报价套件**（传入 `--format quote` 或逗号组合如 `dwg,skp,bom,quote` 时同步生成至 `<exports_dir>/quotation/`）
+- `forma bundle [<state.json>] [-o <bundle_dir>] [--verify-only <bundle_dir>]` — 归集平面/立面图纸、白模与 PBR 渲染画廊、施工导出套件与木作深化成果，生成 `全屋成果交互画册.html` 与 `交付成果总览.md` 并执行引用完整性核验（支持 `--verify-only` 独立复检），输出 **0 断链**自包含交付包
 
 ---
 
 ## 四、配套领域 Skills（`skills/`）
 
-- [`skills/homedesign-master`](skills/homedesign-master/SKILL.md) — 全平层/复式七步标准作业流、**Skills 与 `hd schema` 渐进式按需暴露路由总纲**及四大硬性质量门禁
+- [`skills/forma-master`](skills/forma-master/SKILL.md) — 全平层/复式七步标准作业流、**Skills 与 `forma schema` 渐进式按需暴露路由总纲**及四大硬性质量门禁
 - [`skills/reference-style-generalization`](skills/reference-style-generalization/SKILL.md) — **小红书 / Pinterest 参考美图「构造骨相 × 七通道材质 × 软装器型」三维解构、白模上画泛化与自由 `bpy` 造型真换血规范**
 - [`skills/spatial-design`](skills/spatial-design/SKILL.md)（附 [`room_playbook.md`](skills/spatial-design/references/room_playbook.md) 多解空间词典与 [`multifloor_and_villa.md`](skills/spatial-design/references/multifloor_and_villa.md)） — 国内平层/复式/别墅拆改骨架门禁、生活动线与**次卧 5 类弹性复合拓扑 / 大主卧 4 类进阶拓扑 / 去电视化沙龙厅多解布局规范**
 - [`skills/dwg-recognition`](skills/dwg-recognition/SKILL.md) — 非标 CAD 五大高频陷阱消歧、尺寸链对账与 1:1 底图/家具提取指南
@@ -101,7 +101,7 @@ uv run hd doctor
 - [`skills/custom-millwork-design`](skills/custom-millwork-design/SKILL.md) — **基于区间约束（Range-Based）与六类板件显式拓扑的全屋定制正向深化与精确板件块数核算规范**
 - [`skills/project-quotation`](skills/project-quotation/SKILL.md) — **标段开关解耦、工程损耗折算与上海三档全案硬装·主材·定制报价核验规范**
 - [`skills/plans-examiner`](skills/plans-examiner/SKILL.md) — **独立只读子 Agent 国标与可施工性盲审门禁规范**
-- [`skills/sketchup-export-preview`](skills/sketchup-export-preview/SKILL.md) — 6 大设计师图层 SketchUp 自动唤起、语义材质去重、5 图施工 CAD、报价级 BOM、上海三档全案报价工作台（`hd quote`）与 `hd bundle` 交付指南
+- [`skills/sketchup-export-preview`](skills/sketchup-export-preview/SKILL.md) — 6 大设计师图层 SketchUp 自动唤起、语义材质去重、5 图施工 CAD、报价级 BOM、上海三档全案报价工作台（`forma quote`）与 `forma bundle` 交付指南
 
 ---
 

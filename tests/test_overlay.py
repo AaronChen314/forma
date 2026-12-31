@@ -1,4 +1,4 @@
-"""Unit tests for 1:1 alpha overlay rendering and hd overlay CLI subcommand."""
+"""Unit tests for 1:1 alpha overlay rendering and forma overlay CLI subcommand."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ from pathlib import Path
 
 import ezdxf
 
-from hd.cli import main as cli_main
-from hd.dwg.overlay import render_alpha_overlay
+from forma.cli import main as cli_main
+from forma.dwg.overlay import render_alpha_overlay
 
 
 def _build_overlay_fixture(tmp_path: Path) -> tuple[Path, Path, Path]:

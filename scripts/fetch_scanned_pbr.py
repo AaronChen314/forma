@@ -28,10 +28,10 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from hd.assets.normalizer import find_blender_binary  # noqa: E402
+from forma.assets.normalizer import find_blender_binary  # noqa: E402
 
 POLYHAVEN_FILES_API = "https://api.polyhaven.com/files/{slug}"
-USER_AGENT = "homedesign-kit/1.0 (CC0 PBR Photogrammetry Fetcher)"
+USER_AGENT = "forma/1.0 (CC0 PBR Photogrammetry Fetcher)"
 
 # Real CC0 Poly Haven photogrammetry scans -> Old-Money architectural target specs
 SCAN_SPECS: list[dict[str, object]] = [
@@ -634,7 +634,7 @@ def run_fetch_and_grade(
             if r_slug not in downloaded_slugs:
                 downloaded_slugs.append(r_slug)
 
-    with tempfile.TemporaryDirectory(prefix="hd_scan_pbr_") as tmp_s:
+    with tempfile.TemporaryDirectory(prefix="forma_scan_pbr_") as tmp_s:
         tmp_p = Path(tmp_s)
         worker_py = tmp_p / "bpy_grade_worker.py"
         job_json = tmp_p / "grade_job.json"
@@ -689,8 +689,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--cache-dir",
         type=Path,
-        default=Path("/tmp/hd_polyhaven_pbr_cache"),
-        help="Local download cache outside repository (default: /tmp/hd_polyhaven_pbr_cache).",
+        default=Path("/tmp/forma_polyhaven_pbr_cache"),
+        help="Local download cache outside repository (default: /tmp/forma_polyhaven_pbr_cache).",
     )
     parser.add_argument("--quality", type=int, default=86, help="JPEG save quality 50..98 (default: 86).")
     parser.add_argument("--only", type=str, default="", help="Optional comma-separated stems to update.")

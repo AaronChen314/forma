@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from hd.assets.normalizer import find_blender_binary
-from hd.blender.render_suite import run_render_suite
-from hd.exporters.to_skp import export_skp_bridge
-from hd.spatial.solver import load_scene, solve_scene
+from forma.assets.normalizer import find_blender_binary
+from forma.blender.render_suite import run_render_suite
+from forma.exporters.to_skp import export_skp_bridge
+from forma.spatial.solver import load_scene, solve_scene
 
 
 def _make_3d_mep_project(tmp_path: Path) -> Path:

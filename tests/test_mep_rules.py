@@ -7,11 +7,11 @@ from pathlib import Path
 
 import ezdxf
 
-from hd.exporters.dwg_mep_sheet import MEP_SHEET_TITLE
-from hd.exporters.to_dwg import export_layered_dxf
-from hd.quotation.takeoff import compute_hardscape_and_material_takeoff
-from hd.spatial.solver import load_scene, solve_scene
-from hd.spatial.validator import run_solve_check
+from forma.exporters.dwg_mep_sheet import MEP_SHEET_TITLE
+from forma.exporters.to_dwg import export_layered_dxf
+from forma.quotation.takeoff import compute_hardscape_and_material_takeoff
+from forma.spatial.solver import load_scene, solve_scene
+from forma.spatial.validator import run_solve_check
 
 
 def _make_mep_project(tmp_path: Path, mep_payload: dict[str, object]) -> Path:

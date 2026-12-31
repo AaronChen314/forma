@@ -7,10 +7,10 @@ description: "[工程深化专项·纯效果图流禁读] 2D 平面还原度视�
 
 全屋平面图元素密集，仅肉眼浏览缩略版 `layout_2d.png` 极易漏掉贴靠家具背面的单根装饰线、小型卫浴五金或窗龛内嵌软装。每次交付 2D 图纸或启动 3D 渲染前，必须执行以下三步视觉质检闭环。
 
-## 一、第一步：运行 `hd overlay --state` 检查 `unmodeled_diff.png`（抓漏利器）
+## 一、第一步：运行 `forma overlay --state` 检查 `unmodeled_diff.png`（抓漏利器）
 运行：
 ```bash
-hd overlay <raw.dwg|dxf> --sheet <id> --base base/base_shell.json --state variants/<v>/state.json [--gap 2000] -o variants/<v>/overlay/
+forma overlay <raw.dwg|dxf> --sheet <id> --base base/base_shell.json --state variants/<v>/state.json [--gap 2000] -o variants/<v>/overlay/
 ```
 工具会自动按紧缩容差扣除已建模墙体、管井、门扇扇形与构件区域，将原图中**尚未被覆盖的 CAD 笔画**按图层高亮渲染至 `unmodeled_diff.png`：
 - **亮品红 (`#FF007F`)**：未建模的固定木作/背景墙线、非闭合橱柜台面折线、飘窗内沿台面线或漏摆的活动家具（如床头柜、小隔板）；

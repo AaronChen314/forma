@@ -9,7 +9,7 @@ from typing import Callable
 
 import pytest
 
-from hd.spatial.validator import run_solve_check
+from forma.spatial.validator import run_solve_check
 
 
 def _clean_base_and_state() -> tuple[dict[str, object], dict[str, object]]:
