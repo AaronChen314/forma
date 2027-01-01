@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import shutil
 import sys
+import time
 from pathlib import Path
 
+from forma import __version__
 from forma.assets.catalog import download_catalog_model, search_models
-from forma.assets.normalizer import find_blender_binary, parse_size_mm, prep_asset
+from forma.assets.normalizer import parse_size_mm, prep_asset
 from forma.assets.registry import register_verified_asset, search_verified_library, use_verified_asset
 from forma.blender.auto_render import render_blend_view
 from forma.blender.build_floor import build_floor_via_blender
@@ -17,132 +17,57 @@ from forma.blender.contact_sheet import build_contact_sheets
 from forma.blender.palettes import list_palettes
 from forma.blender.render_suite import run_render_suite
 from forma.blender.shot_suite import run_shot_suite
+from forma.cli_helpers import normalize_diagnostics, parse_int_pair, run_batch_patch_cli, run_doctor, run_init
 from forma.cli_parser import build_parser as _build_parser
-from forma.dwg.converter import blender_install_hint, find_oda_converter, oda_install_hint
 from forma.dwg.elevation_svg import render_elevation_map
 from forma.dwg.millwork_elevation_svg import render_millwork_elevations
 from forma.dwg.overlay import render_alpha_overlay
 from forma.dwg.parser import parse_dwg_sheet
 from forma.dwg.query_candidates import parse_bbox_mm, query_candidates
 from forma.dwg.splitter import inspect_dwg
+from forma.envelope import (
+    DomainRejectionError,
+    build_envelope,
+    compute_version_info,
+    export_json_schema,
+    extract_envelope_arg,
+    write_envelope,
+)
 from forma.exporters.to_bom import export_bom
 from forma.exporters.to_bundle import export_project_bundle, verify_bundle_integrity
 from forma.exporters.to_dwg import export_layered_dxf
-from forma.exporters.to_skp import export_skp_bridge, find_sketchup_binary
+from forma.exporters.to_skp import export_skp_bridge
 from forma.ingest.prep import prep_non_cad_input
 from forma.millwork.pipeline import run_millwork_studio
 from forma.quotation.engine import run_shanghai_quotation
 from forma.schema_inspect import inspect_schema_topic
-from forma.spatial.batch_patch import batch_patch_items
 from forma.spatial.room_slice import inspect_room_slice, patch_scene_item
 from forma.spatial.solver import load_scene, solve_scene
 from forma.spatial.validator import run_solve_check
 
 
+_LAST_PAYLOAD: dict[str, object] | None = None
+
+
 def _emit(payload: dict[str, object]) -> None:
     """Print compact JSON guaranteed to stay under 25 lines for Harness context hygiene."""
+    global _LAST_PAYLOAD
+    _LAST_PAYLOAD = payload
     text = json.dumps(payload, ensure_ascii=False, indent=2)
     if len(text.splitlines()) > 22:
         text = json.dumps(payload, ensure_ascii=False, separators=(",", ": "))
     print(text)
 
 
-def _cmd_doctor() -> int:
-    deps = {pkg: (importlib.util.find_spec(pkg) is not None) for pkg in ("pydantic", "shapely", "ezdxf")}
-    opt_ingest = {pkg: (importlib.util.find_spec(pkg) is not None) for pkg in ("PIL", "fitz")}
-    oda_bin, blender_bin = find_oda_converter(), find_blender_binary()
-    hints: dict[str, str] = {}
-    if oda_bin is None:
-        hints["oda_converter"] = oda_install_hint()
-    if blender_bin is None:
-        hints["blender"] = blender_install_hint()
-    payload: dict[str, object] = {
-        "ok": all(deps.values()), "python": sys.version.split()[0], "packages": deps, "optional_ingest": opt_ingest,
-        "binaries": {"oda_converter": oda_bin, "dwg2dxf": shutil.which("dwg2dxf"), "rsvg_convert": shutil.which("rsvg-convert"), "blender": blender_bin, "sketchup": find_sketchup_binary()},
-        "install_hints": hints,
-    }
-    _emit(payload)
-    return 0 if payload["ok"] else 1
-
-
-def _bundled_kit_root() -> Path | None:
-    """Locate bundled skills/scripts/AGENTS.md from installed package data or repo checkout."""
-    for cand in (Path(__file__).resolve().parent / "_bundled", Path(__file__).resolve().parents[2]):
-        if (cand / "skills").is_dir() and (cand / "scripts").is_dir():
-            return cand
-    return None
-
-
-def _cmd_init(project_dir: Path, *, profile: str = "full") -> int:
-    for sub in ("inputs", "base", "variants/v1_default/exports", "assets", ".forma_logs"):
-        (project_dir / sub).mkdir(parents=True, exist_ok=True)
-    copied: list[str] = []
-    ign = shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store")
-    if (kit_root := _bundled_kit_root()) is not None:
-        for name in ("skills", "scripts", "AGENTS.md"):
-            src, dst = kit_root / name, project_dir / name
-            if not src.exists() or src.resolve() == dst.resolve():
-                continue
-            if name == "skills" and profile == "render":
-                prof_fp = src / "profiles" / "render_workflow.json"
-                if not prof_fp.is_file():
-                    raise FileNotFoundError(f"Render skill profile manifest missing: {prof_fp}")
-                prof_doc = json.loads(prof_fp.read_text(encoding="utf-8"))
-                (dst / "profiles").mkdir(parents=True, exist_ok=True)
-                shutil.copy2(prof_fp, dst / "profiles" / "render_workflow.json")
-                for sname in prof_doc.get("active_skills", []):
-                    s_src = src / str(sname)
-                    if not s_src.is_dir():
-                        raise FileNotFoundError(f"Active skill '{sname}' in render profile not found at {s_src}")
-                    shutil.copytree(s_src, dst / str(sname), dirs_exist_ok=True, ignore=ign)
-            elif src.is_dir():
-                shutil.copytree(src, dst, dirs_exist_ok=True, ignore=ign)
-            else:
-                shutil.copy2(src, dst)
-            copied.append(name)
-    _emit({"ok": True, "project_dir": str(project_dir.resolve()), "profile": profile, "created": ["inputs", "base", "variants/v1_default", "assets"], "bundled_copied": copied})
-    return 0
-
-
-def _parse_int_pair(raw: str, label: str) -> tuple[int, int]:
-    parts = [p.strip() for p in raw.split(",")]
-    if len(parts) != 2:
-        raise ValueError(f"Expected 'A,B' integer pair for {label}, got '{raw}'")
-    return (int(parts[0]), int(parts[1]))
-
-
-def _run_batch_patch_cli(args) -> int:
-    ops: list[dict[str, object]] = []
-    style_patch: dict[str, object] | None = json.loads(args.style_json) if args.style_json else None
-    if args.ops_file is not None:
-        if not args.ops_file.is_file():
-            raise FileNotFoundError(f"Batch-patch file not found: {args.ops_file}")
-        doc = json.loads(args.ops_file.read_text(encoding="utf-8"))
-        if isinstance(doc, list):
-            ops.extend(doc)
-        elif isinstance(doc, dict):
-            ops.extend(doc.get("ops") or doc.get("patches") or [])
-            if isinstance(doc.get("style"), dict) and style_patch is None:
-                style_patch = doc["style"]
-        else:
-            raise ValueError(f"Expected JSON list or object in {args.ops_file}")
-    if args.ops_json is not None:
-        parsed = json.loads(args.ops_json)
-        if not isinstance(parsed, list):
-            raise ValueError("--patches / --ops must be a JSON array of operation objects")
-        ops.extend(parsed)
-    res = batch_patch_items(args.state_path, ops, style_patch=style_patch, fast=args.fast)
-    _emit(res)
-    return 0 if res["ok"] else 1
-
-
-def main(argv: list[str] | None = None) -> int:
-    """CLI main entrypoint."""
-    args = _build_parser().parse_args(argv)
+def _dispatch(args) -> int:
+    """Execute parsed CLI subcommand and return exit code (0=ok, 1=domain_rejection)."""
     if args.cmd == "doctor":
-        return _cmd_doctor()
+        payload = run_doctor()
+        _emit(payload)
+        return 0 if payload["ok"] else 1
     if args.cmd == "init":
-        return _cmd_init(args.project_dir, profile=args.profile)
+        _emit(run_init(args.project_dir, profile=args.profile))
+        return 0
     if args.cmd == "inspect-dwg":
         _emit(inspect_dwg(args.input_path, args.out_dir, gap_mm=args.gap))
         return 0
@@ -192,7 +117,7 @@ def main(argv: list[str] | None = None) -> int:
         out_dir, prefix = args.out_path, args.prefix
         if out_dir is not None and out_dir.suffix.lower() in {".jpg", ".jpeg", ".png", ".svg"}:
             prefix, out_dir = out_dir.stem, out_dir.parent
-        _emit(build_contact_sheets(args.input_path, out_dir, grid=_parse_int_pair(args.grid, "--grid"), size=_parse_int_pair(args.size, "--size"), prefix=prefix, quality=args.quality))
+        _emit(build_contact_sheets(args.input_path, out_dir, grid=parse_int_pair(args.grid, "--grid"), size=parse_int_pair(args.size, "--size"), prefix=prefix, quality=args.quality))
         return 0
     if args.cmd == "export":
         scene, out_dir = solve_scene(load_scene(args.state_path)), args.out_dir or (args.state_path.parent / "exports")
@@ -216,7 +141,9 @@ def main(argv: list[str] | None = None) -> int:
         _emit(res)
         return 0 if res["ok"] else 1
     if args.cmd == "batch-patch":
-        return _run_batch_patch_cli(args)
+        res = run_batch_patch_cli(args)
+        _emit(res)
+        return 0 if res["ok"] else 1
     if args.cmd == "millwork-elevations":
         scene = solve_scene(load_scene(args.state_path))
         out_dir = args.out_dir or (args.state_path.parent / "elevations")
@@ -227,6 +154,11 @@ def main(argv: list[str] | None = None) -> int:
         _emit({"ok": True, "palettes": list_palettes(args.project)})
         return 0
     if args.cmd == "schema":
+        if args.export_json_schema:
+            global _LAST_PAYLOAD
+            _LAST_PAYLOAD = export_json_schema()
+            print(json.dumps(_LAST_PAYLOAD, ensure_ascii=False, indent=2))
+            return 0
         _emit(inspect_schema_topic(args.topic))
         return 0
     if args.cmd == "render-suite":
@@ -269,6 +201,39 @@ def main(argv: list[str] | None = None) -> int:
         _emit(prep_non_cad_input(args.input_path, args.out_dir, page=args.page, dpi=args.dpi, corners=args.corners, aspect=args.aspect, grade=args.grade))
         return 0
     return 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    """CLI main entrypoint supporting `--version --json` and `--envelope-file <path>`."""
+    global _LAST_PAYLOAD
+    _LAST_PAYLOAD, started = None, time.monotonic()
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    env_path: Path | None = None
+    try:
+        cleaned, env_path = extract_envelope_arg(raw_argv)
+        args = _build_parser().parse_args(cleaned)
+        if args.version:
+            info = compute_version_info()
+            _LAST_PAYLOAD = info
+            print(json.dumps(info, ensure_ascii=False, indent=2) if args.json else f"forma {__version__}")
+            write_envelope(env_path, build_envelope(ok=True, exit_kind="ok", data=info, diagnostics=[], started_monotonic=started))
+            return 0
+        if not args.cmd:
+            raise ValueError("Missing subcommand (use --help or --version --json)")
+        rc = _dispatch(args)
+        ek = "ok" if rc == 0 else "domain_rejection"
+        diags = normalize_diagnostics(_LAST_PAYLOAD) if rc != 0 else []
+        write_envelope(env_path, build_envelope(ok=(rc == 0), exit_kind=ek, data=_LAST_PAYLOAD, diagnostics=diags, started_monotonic=started))
+        return rc
+    except DomainRejectionError as exc:
+        write_envelope(env_path, build_envelope(ok=False, exit_kind="domain_rejection", data=None, diagnostics=exc.diagnostics, started_monotonic=started))
+        _emit({"ok": False, "exit_kind": "domain_rejection", "code": exc.code, "message": str(exc), "diagnostics": exc.diagnostics})
+        return 1
+    except Exception as exc:
+        diags = [{"code": type(exc).__name__.upper(), "entity_id": None, "message": str(exc)}]
+        write_envelope(env_path, build_envelope(ok=False, exit_kind="operator_crash", data=None, diagnostics=diags, started_monotonic=started))
+        _emit({"ok": False, "exit_kind": "operator_crash", "error": type(exc).__name__, "message": str(exc)})
+        return 2
 
 
 if __name__ == "__main__":

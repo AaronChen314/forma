@@ -96,7 +96,7 @@ def export_skp_bridge(
         item_ids = ",".join(it.id for it in scene.items)
         mw_csv, dc_csv = ",".join(millwork_ids), ",".join(decor_ids)
         proc = subprocess.run(
-            [blender_bin, "-b", "--python-exit-code", "1", str(blend_path), "-P", str(BPY_SKP_PATH), "--", str(dae_path), str(glb_path), item_ids, mw_csv, dc_csv, str(hier_path)],
+            [blender_bin, "-b", "--factory-startup", "-Y", "--python-exit-code", "3", str(blend_path), "-P", str(BPY_SKP_PATH), "--", str(dae_path), str(glb_path), item_ids, mw_csv, dc_csv, str(hier_path)],
             capture_output=True, text=True, encoding="utf-8", errors="replace",
         )
         log_dir = out_dir / ".forma_logs"

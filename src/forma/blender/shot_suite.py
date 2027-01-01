@@ -276,12 +276,12 @@ def run_shot_suite(target_path: Path, out_dir: Path, *, mode: str = "coarse", ca
         job_path = out_dir / f"shot_{mode}_job.json"
         job_path.write_text(json.dumps({"stage": "shot_suite", "workbench_mode": mode, "lock_visibility": True, "render_images": True, "res_x": res_xy[0], "res_y": res_xy[1], "views": wb_views}, ensure_ascii=False, indent=2), encoding="utf-8")
         if not dry_run:
-            _exec_blender([blender_bin, "-b", "--factory-startup", "--python-exit-code", "1", str(blend_path), "-P", str(INROOM_WORKBENCH_PATH), "--", str(job_path)], log_dir / f"shot_{mode}.log", mode)
+            _exec_blender([blender_bin, "-b", "--factory-startup", "-Y", "--python-exit-code", "3", str(blend_path), "-P", str(INROOM_WORKBENCH_PATH), "--", str(job_path)], log_dir / f"shot_{mode}.log", mode)
     else:
         job_path = out_dir / "shot_cycles_job.json"
         job_path.write_text(json.dumps(_build_cycles_shot_job(active_views, out_dir, blend_path, state_path, scene, res_xy, samples, geom_meta), ensure_ascii=False, indent=2), encoding="utf-8")
         if not dry_run:
-            _exec_blender([blender_bin, "-b", "--factory-startup", "--python-exit-code", "1", str(blend_path), "-P", str(BPY_SUITE_RENDER_PATH), "--", str(job_path)], log_dir / "shot_cycles.log", "cycles")
+            _exec_blender([blender_bin, "-b", "--factory-startup", "-Y", "--python-exit-code", "3", str(blend_path), "-P", str(BPY_SUITE_RENDER_PATH), "--", str(job_path)], log_dir / "shot_cycles.log", "cycles")
 
     summary: dict[str, object] = {
         "ok": True, "mode": mode, "blender_executed": not dry_run, "resolution": res_xy, "view_count": len(active_views),

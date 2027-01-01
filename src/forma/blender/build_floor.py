@@ -258,7 +258,7 @@ def build_floor_via_blender(
 
     log_dir = state_path.parent / ".forma_logs"
     log_dir.mkdir(parents=True, exist_ok=True)
-    cmd = [blender_bin, "-b", "--factory-startup", "--python-exit-code", "1", "-P", str(BPY_RUNNER_PATH), "--", "build", str(resolved_json), str(out_blend)]
+    cmd = [blender_bin, "-b", "--factory-startup", "-Y", "--python-exit-code", "3", "-P", str(BPY_RUNNER_PATH), "--", "build", str(resolved_json), str(out_blend)]
     proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     (log_dir / "blender_build.log").write_text(f"rc={proc.returncode}\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}\n", encoding="utf-8")
     if proc.returncode != 0:

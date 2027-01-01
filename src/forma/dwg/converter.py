@@ -11,8 +11,112 @@ import sys
 from pathlib import Path
 
 
+from forma.envelope import DomainRejectionError, is_oda_disabled
+
+MAX_DXF_BYTES = 20 * 1024 * 1024
+MAX_DXF_LINES = 4_000_000
+MAX_HATCH_POINTS = 50_000
+MAX_MINSERT_CELLS = 500
+DWG2DXF_TIMEOUT_SEC = 15
+_VALID_DWG_HEADERS = {f"AC10{v}".encode("ascii") for v in range(12, 33)}
+_LEGACY_DWG_HEADERS = {b"MC0.0", b"AC1.2", b"AC1.4", b"AC1.5", b"AC2.1", b"AC1002", b"AC1003", b"AC1004", b"AC1006", b"AC1009"}
+
+
+def validate_dwg_header(input_path: Path) -> str:
+    """Validate 6-byte DWG version magic (AC1012..AC1032) and reject DRM/legacy files loudly."""
+    with input_path.open("rb") as fh:
+        magic = fh.read(6)
+    if magic in _VALID_DWG_HEADERS:
+        return magic.decode("ascii")
+    if magic in _LEGACY_DWG_HEADERS or magic[:5] in _LEGACY_DWG_HEADERS:
+        raise DomainRejectionError(
+            "DWG_LEGACY_UNSUPPORTED",
+            f"Unsupported legacy DWG version {magic!r} in {input_path.name}; please re-save as R2013 DXF",
+            entity_id=input_path.name,
+        )
+    raise DomainRejectionError(
+        "DWG_DRM_ENCRYPTED",
+        f"Invalid or DRM-encrypted DWG header {magic!r} in {input_path.name}",
+        entity_id=input_path.name,
+    )
+
+
+def scan_dxf_stream_hazards(dxf_path: Path) -> dict[str, int]:
+    """O(1)-memory streaming pre-scan blocking oversized DXFs, giant HATCH loops, and MINSERT bombs."""
+    size_bytes = dxf_path.stat().st_size
+    if size_bytes > MAX_DXF_BYTES:
+        raise DomainRejectionError(
+            "DXF_STREAM_OVERSIZE",
+            f"DXF size {size_bytes} bytes exceeds limit {MAX_DXF_BYTES} bytes for {dxf_path.name}",
+            entity_id=dxf_path.name,
+        )
+    line_count = 0
+    current_ent = ""
+    hatch_pts = 0
+    ins_rows, ins_cols = 1, 1
+    max_hatch_seen, max_minsert_seen = 0, 1
+
+    def _flush_entity() -> None:
+        nonlocal max_hatch_seen, max_minsert_seen
+        if current_ent == "HATCH":
+            if hatch_pts > max_hatch_seen:
+                max_hatch_seen = hatch_pts
+            if hatch_pts > MAX_HATCH_POINTS:
+                raise DomainRejectionError(
+                    "DXF_STREAM_OVERSIZE",
+                    f"Single HATCH has {hatch_pts} boundary points (limit {MAX_HATCH_POINTS}) in {dxf_path.name}",
+                    entity_id=dxf_path.name,
+                )
+        elif current_ent == "INSERT":
+            cells = max(1, ins_rows) * max(1, ins_cols)
+            if cells > max_minsert_seen:
+                max_minsert_seen = cells
+            if cells > MAX_MINSERT_CELLS:
+                raise DomainRejectionError(
+                    "DXF_STREAM_OVERSIZE",
+                    f"MINSERT array {ins_rows}x{ins_cols}={cells} exceeds limit {MAX_MINSERT_CELLS} in {dxf_path.name}",
+                    entity_id=dxf_path.name,
+                )
+
+    with dxf_path.open("r", encoding="utf-8", errors="replace") as fh:
+        while True:
+            code_line = fh.readline()
+            if not code_line:
+                break
+            val_line = fh.readline()
+            line_count += 2 if val_line else 1
+            if line_count > MAX_DXF_LINES:
+                raise DomainRejectionError(
+                    "DXF_STREAM_OVERSIZE",
+                    f"DXF exceeds {MAX_DXF_LINES} lines in {dxf_path.name}",
+                    entity_id=dxf_path.name,
+                )
+            code = code_line.strip()
+            val = val_line.strip()
+            if code == "0":
+                _flush_entity()
+                current_ent = val.upper()
+                hatch_pts = 0
+                ins_rows, ins_cols = 1, 1
+            elif current_ent == "HATCH":
+                if code == "10":
+                    hatch_pts += 1
+                elif code == "93" and val.isdigit() and int(val) > MAX_HATCH_POINTS:
+                    hatch_pts = int(val)
+            elif current_ent == "INSERT":
+                if code == "70" and val.isdigit():
+                    ins_cols = max(1, int(val))
+                elif code == "71" and val.isdigit():
+                    ins_rows = max(1, int(val))
+        _flush_entity()
+
+    return {"size_bytes": size_bytes, "line_count": line_count, "max_hatch_points": max_hatch_seen, "max_minsert_cells": max_minsert_seen}
+
+
 def find_oda_converter() -> str | None:
     """Locate ODAFileConverter binary across macOS, Windows, and Linux PATH."""
+    if is_oda_disabled():
+        return None
     found = shutil.which("ODAFileConverter")
     if found:
         return found
@@ -126,33 +230,37 @@ def ensure_dxf(
     work_dir: Path,
     log_dir: Path | None = None,
 ) -> tuple[Path, str, str | None]:
-    """Return `(dxf_path, converter_used, warning)` preferring ODAFileConverter with persistent MD5 cache."""
+    """Return `(dxf_path, converter_used, warning)` honoring FORMA_DISABLE_ODA=1 and hazard pre-scans."""
     if not input_path.exists():
         raise FileNotFoundError(f"CAD input file not found: {input_path}")
     ext = input_path.suffix.lower()
     if ext == ".dxf":
+        scan_dxf_stream_hazards(input_path)
         return (input_path, "dxf_direct", None)
     if ext != ".dwg":
         raise ValueError(f"Unsupported CAD extension '{input_path.suffix}' for {input_path}")
 
+    validate_dwg_header(input_path)
     md5_hex = _file_md5_hex(input_path)
-    oda_bin = find_oda_converter()
-    if oda_bin:
-        cached = _lookup_dxf_cache(md5_hex, "oda", input_path, work_dir)
-        if cached is not None:
-            return (cached, "oda", None)
-        work_dir.mkdir(parents=True, exist_ok=True)
-        converted = _run_oda_convert(oda_bin, input_path, work_dir, log_dir)
-        return (_store_dxf_cache(converted, md5_hex, "oda", input_path, work_dir), "oda", None)
-
-    cached_oda = _lookup_dxf_cache(md5_hex, "oda", input_path, work_dir)
-    if cached_oda is not None:
-        return (cached_oda, "oda", None)
+    oda_disabled = is_oda_disabled()
+    if not oda_disabled:
+        oda_bin = find_oda_converter()
+        if oda_bin:
+            cached = _lookup_dxf_cache(md5_hex, "oda", input_path, work_dir)
+            if cached is not None:
+                return (cached, "oda", None)
+            work_dir.mkdir(parents=True, exist_ok=True)
+            converted = _run_oda_convert(oda_bin, input_path, work_dir, log_dir)
+            return (_store_dxf_cache(converted, md5_hex, "oda", input_path, work_dir), "oda", None)
+        cached_oda = _lookup_dxf_cache(md5_hex, "oda", input_path, work_dir)
+        if cached_oda is not None:
+            return (cached_oda, "oda", None)
 
     dwg2dxf_bin = shutil.which("dwg2dxf")
     libre_warn = (
-        "ODAFileConverter not found; fell back to dwg2dxf which drops AutoCAD dynamic blocks. "
-        + oda_install_hint()
+        "ODA disabled by FORMA_DISABLE_ODA=1; using dwg2dxf."
+        if oda_disabled
+        else "ODAFileConverter not found; fell back to dwg2dxf which drops AutoCAD dynamic blocks. " + oda_install_hint()
     )
     cached_libre = _lookup_dxf_cache(md5_hex, "libredwg", input_path, work_dir)
     if cached_libre is not None:
@@ -163,10 +271,17 @@ def ensure_dxf(
         out_dxf = work_dir / f"{input_path.stem}.libredwg.dxf"
         if out_dxf.exists():
             out_dxf.unlink()
-        proc = subprocess.run(
-            [dwg2dxf_bin, "-y", "-o", str(out_dxf), str(input_path)],
-            capture_output=True, text=True, encoding="utf-8", errors="replace",
-        )
+        try:
+            proc = subprocess.run(
+                [dwg2dxf_bin, "-y", "-o", str(out_dxf), str(input_path)],
+                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=DWG2DXF_TIMEOUT_SEC,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise DomainRejectionError(
+                "DWG_CONVERSION_TIMEOUT",
+                f"dwg2dxf timed out after {DWG2DXF_TIMEOUT_SEC}s on {input_path.name}",
+                entity_id=input_path.name,
+            ) from exc
         if log_dir is not None:
             log_dir.mkdir(parents=True, exist_ok=True)
             (log_dir / "dwg2dxf.log").write_text(
@@ -178,7 +293,5 @@ def ensure_dxf(
             return (_store_dxf_cache(out_dxf, md5_hex, "libredwg", input_path, work_dir), "dwg2dxf", libre_warn)
         raise RuntimeError(f"dwg2dxf failed on {input_path} (rc={proc.returncode}): {proc.stderr.strip()}")
 
-    raise RuntimeError(
-        f"Cannot convert '{input_path}' to DXF: neither ODAFileConverter nor dwg2dxf is installed. "
-        + oda_install_hint()
-    )
+    hint = "dwg2dxf is required when FORMA_DISABLE_ODA=1." if oda_disabled else oda_install_hint()
+    raise RuntimeError(f"Cannot convert '{input_path}' to DXF: {hint}")

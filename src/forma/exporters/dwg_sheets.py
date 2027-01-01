@@ -11,6 +11,7 @@ from shapely.geometry import Polygon
 
 from forma.blender.hardscape_prep import WET_KEYS, build_hardscape_data
 from forma.dwg.converter import find_oda_converter
+from forma.envelope import is_oda_disabled
 from forma.exporters.dwg_dims import add_wall_hatch, draw_gb_axes_and_dims, draw_opening_schedule, setup_gb_standards
 from forma.exporters.dwg_mep_sheet import draw_mep_sheet, draw_routed_mep_sheets, mep_sheet_titles, setup_mep_layers
 from forma.schema import Opening, Wall
@@ -31,7 +32,7 @@ FIVE_SHEET_LAYERS: dict[str, tuple[int, str | None]] = {
 def convert_dxf_to_dwg(dxf_path: Path, out_dir: Path, log_name: str = "dxf2dwg.log") -> Path | None:
     """Convert a generated DXF file to DWG via LibreDWG `dxf2dwg` or ODA if installed."""
     dxf2dwg = shutil.which("dxf2dwg")
-    oda_bin = find_oda_converter()
+    oda_bin = None if is_oda_disabled() else find_oda_converter()
     candidate = dxf_path.with_suffix(".dwg")
     if dxf2dwg:
         proc = subprocess.run(

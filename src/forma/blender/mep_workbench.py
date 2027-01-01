@@ -155,7 +155,7 @@ def run_mep_workbench_suite(
     build_floor_via_blender(state_path, blend_path, script_only=False, carve_mep_grooves=True)
     log_dir = state_path.parent / ".forma_logs"
     log_dir.mkdir(parents=True, exist_ok=True)
-    proc = subprocess.run([blender_bin, "-b", "--python-exit-code", "1", str(blend_path), "-P", str(Path(__file__).resolve()), "--", str(job_path)], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    proc = subprocess.run([blender_bin, "-b", "--factory-startup", "-Y", "--python-exit-code", "3", str(blend_path), "-P", str(Path(__file__).resolve()), "--", str(job_path)], capture_output=True, text=True, encoding="utf-8", errors="replace")
     (log_dir / "render_mep.log").write_text(f"rc={proc.returncode}\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}\n", encoding="utf-8")
     if proc.returncode != 0:
         raise RuntimeError(f"Blender MEP render suite failed (rc={proc.returncode}); see {log_dir / 'render_mep.log'}")

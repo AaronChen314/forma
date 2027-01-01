@@ -15,6 +15,9 @@ from ezdxf.entities import DXFEntity
 from ezdxf.lldxf.encoding import decode_mif_to_unicode
 from ezdxf.lldxf.validator import is_valid_aci_color
 
+from forma.dwg.proxy_unpacker import scrub_pii_text
+
+ezdxf.options.load_proxy_graphics = True
 CURVE_TYPES = {"LINE", "LWPOLYLINE", "POLYLINE", "ARC", "CIRCLE", "ELLIPSE", "SPLINE"}
 
 
@@ -112,8 +115,12 @@ def extract_cad_geometry(
         clean_lay = str(layer_info.get(eff_lay, {}).get("clean_name", decode_cad_text(eff_lay)))
         dt = ent.dxftype()
 
-        if dt in {"INSERT", "DIMENSION", "LEADER"} and depth < 6:
+        if dt in {"INSERT", "ACAD_PROXY_ENTITY", "DIMENSION", "LEADER"} and depth < 8:
             if dt == "INSERT":
+                rows = max(1, int(getattr(ent.dxf, "row_count", 1) or 1))
+                cols = max(1, int(getattr(ent.dxf, "column_count", getattr(ent.dxf, "col_count", 1)) or 1))
+                if rows * cols > 500:
+                    return
                 if ent.dxf.name not in doc.blocks:
                     if depth == 0:
                         stats["missing_block_inserts"] += 1
@@ -150,7 +157,8 @@ def extract_cad_geometry(
             except (ezdxf.DXFError, ValueError, TypeError):
                 stats["path_errors"] += 1
                 return
-            pts = [(v.x - ox, v.y - oy) for v in p.flattening(distance=12.0)]
+            flat_dist = 0.2 if dt in {"ARC", "CIRCLE"} else 0.5
+            pts = [(v.x - ox, v.y - oy) for v in p.flattening(distance=flat_dist)]
             if len(pts) >= 2:
                 dash = _resolve_dash(ent, eff_lay, layer_info)
                 closed = dt == "CIRCLE" or bool(getattr(ent, "closed", False))
@@ -159,7 +167,7 @@ def extract_cad_geometry(
 
         if dt in {"TEXT", "MTEXT"}:
             raw_txt = ent.plain_text() if dt == "MTEXT" else str(ent.dxf.text)
-            lines = [ln.strip() for ln in decode_cad_text(raw_txt).splitlines() if ln.strip()]
+            lines = [scrub_pii_text(ln.strip()) for ln in decode_cad_text(raw_txt).splitlines() if ln.strip()]
             if not lines:
                 return
             ins = ent.dxf.insert

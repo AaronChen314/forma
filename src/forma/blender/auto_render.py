@@ -281,7 +281,7 @@ def render_blend_view(blend_path: Path, resolved_json: Path, view: str, mode: st
         return {"ok": True, "blender_executed": False, "blender_binary": find_blender_binary(), "camera_json": str(cam_cfg_path), "target_image": str(out_image), "command": f"blender -b {blend_path} -P {BPY_RUNNER_PATH} -- render {cam_cfg_path} {out_image}"}
     if not blend_path.exists(): raise FileNotFoundError(f"Blend file not found: {blend_path}")
     (log_dir := out_image.parent / ".forma_logs").mkdir(parents=True, exist_ok=True)
-    proc = subprocess.run([blender_bin, "-b", str(blend_path), "-P", str(BPY_RUNNER_PATH), "--", "render", str(cam_cfg_path), str(out_image)], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    proc = subprocess.run([blender_bin, "-b", "--factory-startup", "-Y", "--python-exit-code", "3", str(blend_path), "-P", str(BPY_RUNNER_PATH), "--", "render", str(cam_cfg_path), str(out_image)], capture_output=True, text=True, encoding="utf-8", errors="replace")
     (log_fp := log_dir / f"blender_render_{view}_{mode}.log").write_text(f"rc={proc.returncode}\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}\n", encoding="utf-8")
     if proc.returncode != 0: raise RuntimeError(f"Blender render failed (rc={proc.returncode}); see {log_fp}")
     return {"ok": True, "blender_executed": True, "camera_json": str(cam_cfg_path), "output_image": str(out_image)}

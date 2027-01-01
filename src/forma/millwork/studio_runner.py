@@ -237,7 +237,7 @@ def build_standalone_cabinet_studio(
     log_dir.mkdir(parents=True, exist_ok=True)
     log_file = log_dir / "cabinet_studio.log"
     proc = subprocess.run(
-        [blender_bin, "-b", "--python-exit-code", "1", "-P", str(BPY_CABINET_STUDIO_PATH), "--", str(job_json)],
+        [blender_bin, "-b", "--factory-startup", "-Y", "--python-exit-code", "3", "-P", str(BPY_CABINET_STUDIO_PATH), "--", str(job_json)],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
     )
     log_file.write_text(f"rc={proc.returncode}\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}\n", encoding="utf-8")

@@ -9,7 +9,10 @@ from pathlib import Path
 def build_parser() -> argparse.ArgumentParser:
     """Construct and return the `forma` top-level and subcommand ArgumentParser."""
     parser = argparse.ArgumentParser(prog="forma", description="Forma deterministic interior design CLI")
-    sub = parser.add_subparsers(dest="cmd", required=True)
+    parser.add_argument("--version", action="store_true", help="Print forma version info")
+    parser.add_argument("--json", action="store_true", help="Emit JSON output (used with --version)")
+    parser.add_argument("--envelope-file", type=Path, default=None, help="Write structured FormaCliEnvelope JSON to file")
+    sub = parser.add_subparsers(dest="cmd", required=False)
 
     sub.add_parser("doctor", help="Check Python packages and external CAD/Blender binaries")
     p_init = sub.add_parser("init", help="Initialize multi-variant home design workspace")
@@ -133,8 +136,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_pal = sub.add_parser("palettes", help="List built-in and project custom declarative style palettes")
     p_pal.add_argument("--project", type=Path, default=None)
 
-    p_sch = sub.add_parser("schema", help="Progressive on-demand Schema inspector (outline or specific topic slice)")
+    p_sch = sub.add_parser("schema", help="Progressive on-demand Schema inspector or draft 2020-12 JSON Schema export")
     p_sch.add_argument("topic", nargs="?", default="outline", help="Topic key (e.g. placement, millwork_lod200, style_channels, mep)")
+    p_sch.add_argument("--export-json-schema", action="store_true", help="Export draft 2020-12 JSON Schema for cross-repo contracts")
 
     p_rs = sub.add_parser("render-suite", help="Zero-script automated multi-room Clay, Cutaway & Cycles PBR render suite")
     p_rs.add_argument("state_path", type=Path)

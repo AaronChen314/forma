@@ -17,6 +17,7 @@ from forma.dwg.beam_elev_hints import extract_elevation_and_beam_hints
 from forma.dwg.cad_svg import build_layer_style_table, compute_visible_entity_bbox, decode_cad_text, extract_cad_geometry, render_cad_svg
 from forma.dwg.converter import ensure_dxf
 from forma.dwg.furn_extract import extract_furniture_hints
+from forma.dwg.proxy_unpacker import scrub_pii_text
 from forma.dwg.splitter import cluster_modelspace_sheets, entity_bounds_2d
 
 
@@ -171,7 +172,7 @@ def parse_dwg_sheet(
             ltype = str(getattr(ent.dxf, "linetype", "BYLAYER") or "BYLAYER")
             lines.append({"id": f"L{len(lines)+1:03d}", "layer": layer, "color": color, "linetype": ltype, "start": [x1, y1], "end": [x2, y2]})
         elif dtype in {"LWPOLYLINE", "POLYLINE"}:
-            pts = [(round(v.x - ax, 2), round(v.y - ay, 2)) for v in ez_path.make_path(ent).flattening(distance=12.0)]
+            pts = [(round(v.x - ax, 2), round(v.y - ay, 2)) for v in ez_path.make_path(ent).flattening(distance=0.5)]
             has_bulge = dtype == "LWPOLYLINE" and any(abs(p[4]) > 1e-6 for p in ent.get_points("xyseb"))
             if len(pts) >= 2:
                 xs, ys = [p[0] for p in pts], [p[1] for p in pts]
@@ -226,7 +227,7 @@ def parse_dwg_sheet(
                 overlays.append(((bbox_mm[0] + bbox_mm[2]) / 2.0, (bbox_mm[1] + bbox_mm[3]) / 2.0, bid))
         elif dtype in {"TEXT", "MTEXT"}:
             raw_txt = str(ent.dxf.text if dtype == "TEXT" else ent.plain_text())
-            content = decode_cad_text(raw_txt).strip()
+            content = scrub_pii_text(decode_cad_text(raw_txt).strip())
             ins = ent.dxf.insert
             tx, ty = round(ins.x - ax, 2), round(ins.y - ay, 2)
             texts.append({"id": f"T{len(texts)+1:02d}", "layer": layer, "text": content, "pos": [tx, ty]})

@@ -7,7 +7,18 @@ from pathlib import Path
 
 import pytest
 
-from forma.ingest.prep import parse_aspect, parse_corners, prep_non_cad_input, solve_perspective_coeffs
+from forma.ingest.prep import compute_effective_pdf_dpi, parse_aspect, parse_corners, prep_non_cad_input, solve_perspective_coeffs
+
+
+def test_dynamic_pdf_dpi_bounds_a1_sheet() -> None:
+    # A1 landscape (841 x 594 mm) = 2383.94 x 1683.78 pt -> 123 DPI (keeps long edge <= 4096 px)
+    a1_dpi = compute_effective_pdf_dpi(2383.94, 1683.78)
+    assert a1_dpi == 123
+    assert (2383.94 * a1_dpi / 72.0) <= 4096.0
+    # Tiny page caps at 300 DPI
+    assert compute_effective_pdf_dpi(400.0, 300.0) == 300
+    # Huge poster floors at 96 DPI
+    assert compute_effective_pdf_dpi(10000.0, 5000.0) == 96
 
 
 def test_pure_python_perspective_solver_identity_and_scale() -> None:

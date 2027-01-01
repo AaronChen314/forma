@@ -106,24 +106,67 @@ def _warp_four_corners(img, corners: list[tuple[float, float]], aspect: str | No
     return img.transform((out_w, out_h), Image.Transform.PERSPECTIVE, coeffs, resample=Image.Resampling.BICUBIC)
 
 
-def _load_pdf_page(pdf_path: Path, page_index: int, dpi: int):
+def compute_effective_pdf_dpi(width_pt: float, height_pt: float, max_long_edge_px: int = 4096) -> int:
+    """Compute bounded PDF rasterization DPI keeping long edge <= 4096 px (96..300 DPI)."""
+    long_pt = max(1.0, float(width_pt), float(height_pt))
+    return min(300, max(96, math.floor(max_long_edge_px * 72.0 / long_pt)))
+
+
+def _count_pdf_vector_paths(page, pdfium_raw) -> int:
+    """Recursively count FPDF_PAGEOBJ_PATH objects including nested FPDF_PAGEOBJ_FORM containers."""
+    path_type = getattr(pdfium_raw, "FPDF_PAGEOBJ_PATH", 1)
+    form_type = getattr(pdfium_raw, "FPDF_PAGEOBJ_FORM", 5)
+
+    def _walk(obj_iter, depth: int = 0) -> int:
+        if depth > 8:
+            return 0
+        total = 0
+        for obj in obj_iter:
+            otype = getattr(obj, "type", None)
+            if otype == path_type:
+                total += 1
+            elif otype == form_type and hasattr(obj, "get_objects"):
+                total += _walk(obj.get_objects(), depth + 1)
+        return total
+
+    if not hasattr(page, "get_objects"):
+        return 0
+    return _walk(page.get_objects())
+
+
+def _load_pdf_page(pdf_path: Path, page_index: int, dpi: int | None):
     try:
-        import fitz  # type: ignore[import-not-found]
+        import pypdfium2 as pdfium  # type: ignore[import-not-found]
+        import pypdfium2.raw as pdfium_raw  # type: ignore[import-not-found]
     except ImportError as exc:
         raise ImportError(
-            "PyMuPDF (`pymupdf`) is required for PDF `forma ingest`. Install via: uv sync --extra ingest"
+            "pypdfium2 is required for PDF `forma ingest`. Install via: uv sync --extra ingest"
         ) from exc
-    Image, _, _ = _require_pil()
-    doc = fitz.open(str(pdf_path))
-    if page_index < 0 or page_index >= len(doc):
-        raise ValueError(f"PDF page {page_index} out of range (total pages: {len(doc)}) for {pdf_path}")
-    pg = doc[page_index]
-    has_vectors = len(pg.get_drawings()) >= 20
-    pix = pg.get_pixmap(dpi=dpi, alpha=False)
-    img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
-    meta = {"page_count": len(doc), "page_index": page_index, "has_vector_drawings": has_vectors}
-    doc.close()
-    return img, meta
+    doc = pdfium.PdfDocument(str(pdf_path))
+    try:
+        total_pages = len(doc)
+        if page_index < 0 or page_index >= total_pages:
+            raise ValueError(f"PDF page {page_index} out of range (total pages: {total_pages}) for {pdf_path}")
+        pg = doc[page_index]
+        w_pt, h_pt = pg.get_size()
+        dpi_eff = compute_effective_pdf_dpi(w_pt, h_pt)
+        if dpi is not None and dpi > 0:
+            dpi_eff = min(dpi_eff, int(dpi)) if max(w_pt, h_pt) * dpi / 72.0 > 4096 else min(300, max(96, int(dpi)))
+        vector_path_count = _count_pdf_vector_paths(pg, pdfium_raw)
+        has_vectors = vector_path_count >= 20
+        bitmap = pg.render(scale=dpi_eff / 72.0)
+        img = bitmap.to_pil().convert("RGB")
+        meta = {
+            "page_count": total_pages,
+            "page_index": page_index,
+            "effective_dpi": dpi_eff,
+            "page_size_pt": [round(float(w_pt), 2), round(float(h_pt), 2)],
+            "vector_path_count": vector_path_count,
+            "has_vector_drawings": has_vectors,
+        }
+        return img, meta
+    finally:
+        doc.close()
 
 
 def prep_non_cad_input(

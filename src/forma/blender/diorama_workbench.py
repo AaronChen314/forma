@@ -133,7 +133,7 @@ def run_diorama_workbench_suite(
 
     log_dir = state_path.parent / ".forma_logs"
     log_dir.mkdir(parents=True, exist_ok=True)
-    proc = subprocess.run([blender_bin, "-b", "--python-exit-code", "1", str(blend_path), "-P", str(Path(__file__).resolve()), "--", str(job_path)], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    proc = subprocess.run([blender_bin, "-b", "--factory-startup", "-Y", "--python-exit-code", "3", str(blend_path), "-P", str(Path(__file__).resolve()), "--", str(job_path)], capture_output=True, text=True, encoding="utf-8", errors="replace")
     (log_dir / f"render_{stage}.log").write_text(f"rc={proc.returncode}\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}\n", encoding="utf-8")
     if proc.returncode != 0:
         raise RuntimeError(f"Blender Workbench '{stage}' failed (rc={proc.returncode}); see {log_dir / f'render_{stage}.log'}")
